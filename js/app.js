@@ -63,14 +63,18 @@
   };
 
   // ---------- Balance ----------
+  // The number the player last saw, so a change can count up (or down) to the new balance.
+  let shownBalance = state.balance;
   const renderBalance = () => {
     $$('[data-balance]').forEach((el) => {
       el.innerHTML = `<span class="coin">${icon('star')}</span>
-        <span class="balance-text"><small>Balance</small><b>${fmt(state.balance)}</b></span>
+        <span class="balance-text"><small>Balance</small><b data-bal-num>${fmt(state.balance)}</b></span>
         <button class="btn-gold topup" data-action="topup">+ Top up</button>`;
     });
     $$('[data-bal-num]').forEach((el) => { el.textContent = fmt(state.balance); });
     paintIcons();
+    if (window.FX && shownBalance !== state.balance) FX.balanceFrom(shownBalance, state.balance);
+    shownBalance = state.balance;
   };
 
   // ---------- Navigation ----------
@@ -122,6 +126,7 @@
   const coinIc = (sz = 14) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#F2B84B" stroke="#1B1230" stroke-width="2"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#B8741F" stroke-width="1.6"/><path d="m12 8 1.2 2.5 2.7.4-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.4z" fill="#FFF4C9"/></svg>`;
   const buyPack = (i) => {
     const p = COIN_PACKS[i];
+    if (window.FX) FX.coinsFrom(null, p.coins);
     state.balance += p.coins; save(); renderBalance();
     toast(`+${fmt(p.coins)} coins from the ${p.name} (demo, no charge)`);
   };
@@ -376,7 +381,7 @@
           else lobby.crew.add(c);
         } else if ('create' in b.dataset) {
           if (state.balance < lobby.stake) { toast('Not enough coins. Top up to create this lobby.'); return; }
-          state.balance -= lobby.stake; save(); renderBalance(); closeSheet();
+          state.balance -= lobby.stake; save(); renderBalance(); closeSheet(); if (window.FX) FX.sfx('buy');
           const code = LOBBY.create({ matchId: m.id, stake: lobby.stake, invited: [...lobby.crew] });
           if (window.STATS) { STATS.add('hosted'); STATS.add('matches'); STATS.add('invites', lobby.crew.size); if (lobby.stake >= 1000) STATS.add('highRoller'); }
           go('matches');
@@ -434,7 +439,7 @@
       paintIcons(body);
       body.querySelector('#join-go').onclick = () => {
         if (state.balance < def.stake) { closeSheet(); toast('Not enough coins to join. Top up first.'); openTopUp(); return; }
-        state.balance -= def.stake; save(); renderBalance(); closeSheet();
+        state.balance -= def.stake; save(); renderBalance(); closeSheet(); if (window.FX) FX.sfx('buy');
         LOBBY.join(code, def);
         if (window.STATS) { STATS.add('matches'); STATS.add('joinedByCode'); if (def.stake >= 1000) STATS.add('highRoller'); }
         go('matches');
@@ -475,9 +480,10 @@
     toast, go, refreshBalance: renderBalance, fmtBalance: () => fmt(state.balance),
     userName: () => state.name,
     setUser(name) { state.name = name; save(); renderGuide(false); if (window.PS) PS.openProfile(); },
-    addCoins(n) { state.balance += n; save(); renderBalance(); },
+    // `from` (element or selector) is where the coins fly from; default: where you last tapped.
+    addCoins(n, from) { if (window.FX && n > 0) FX.coinsFrom(from, n); state.balance += n; save(); renderBalance(); },
     balance: () => state.balance,
-    spend(n) { if (state.balance < n) return false; state.balance -= n; save(); renderBalance(); return true; },
+    spend(n) { if (state.balance < n) return false; state.balance -= n; save(); renderBalance(); if (window.FX) FX.sfx('buy'); return true; },
     topUp: () => openTopUp(),
     chestArt, packs: () => COIN_PACKS, buyPack, joinCode: openJoinCode,
     match: (id) => MATCHES[id],

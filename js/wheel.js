@@ -123,6 +123,11 @@
     document.getElementById('wm-hub').disabled = true;
     const sb = document.getElementById('wm-spin'); if (sb) sb.disabled = true;
     document.getElementById('wm-wheel').classList.add('spinning');
+    if (window.FX && !reduce) {
+      // Ticks follow the wheel: fast at first, slowing down with the same easing as the spin.
+      let at = 0; let gap = 45;
+      while (at < 4600) { setTimeout(() => FX.sfx('spinTick'), at); at += gap; gap *= 1.075; }
+    }
     setTimeout(() => finish(i), reduce ? 450 : 4900);
   }
   function finish(i) {
@@ -135,7 +140,6 @@
     const s = SLICES[i];
     const res = document.getElementById('wm-result');
     if (s.coins) {
-      APP.addCoins(s.coins);
       res.innerHTML = `<div class="wr-card win"><div class="wr-burst"></div><div class="wr-plate">${s.coins >= 500 ? 'JACKPOT!' : 'YOU WON!'}</div>
         <div class="wr-coins"><svg width="44" height="44" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#F2B84B" stroke="#1B1230" stroke-width="2"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#B8741F" stroke-width="1.6"/><path d="m12 8 1.2 2.5 2.7.4-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.4z" fill="#FFF4C9"/></svg><b>+${s.coins}</b></div>
         <p>The coins are in your balance.</p><button class="wr-btn" id="wr-ok">COLLECT</button></div>`;
@@ -144,6 +148,10 @@
         <p>The wheel landed on <b>${s.label}</b>. Come back tomorrow for another free spin!</p><button class="wr-btn" id="wr-ok">OK</button></div>`;
     }
     res.hidden = false;
+    if (s.coins) {
+      APP.addCoins(s.coins, res.querySelector('.wr-coins'));
+      if (window.FX) { FX.sfx(s.coins >= 500 ? 'jackpot' : 'correct'); FX.burst(res.querySelector('.wr-coins')); FX.buzz([40, 60, 40]); }
+    } else if (window.FX) { FX.sfx('wrong'); FX.buzz(60); }
     document.getElementById('wr-ok').onclick = () => { res.hidden = true; };
   }
 

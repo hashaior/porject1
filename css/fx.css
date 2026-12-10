@@ -1,0 +1,115 @@
+/* Game feel: flying coins, counting balance, screen transitions, callouts (see js/fx.js) */
+
+/* Screens slide in a little when you switch tabs */
+.screen.is-active { animation: fx-screen-in 0.3s cubic-bezier(.2, .8, .3, 1); }
+@keyframes fx-screen-in { from { opacity: 0; translate: 0 12px; } }
+
+/* Flying coins and texts sit above everything inside the phone */
+.fx-coin { position: absolute; z-index: 90; width: 26px; height: 26px; pointer-events: none; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .35)); }
+.fx-coin svg { width: 100%; height: 100%; display: block; }
+.fx-fly {
+  position: absolute; z-index: 90; pointer-events: none; white-space: nowrap;
+  font: 26px 'Lilita One', sans-serif; color: #8BEB6E; letter-spacing: .03em;
+  text-shadow: 0 3px 0 #1B1230, 0 0 14px rgba(139, 235, 110, .7);
+}
+.fx-spark { position: absolute; z-index: 89; width: 8px; height: 12px; border-radius: 2px; pointer-events: none; }
+
+/* Balance number while it counts */
+[data-bal-num] { display: inline-block; font-variant-numeric: tabular-nums; transition: color .2s; }
+[data-bal-num].fx-up { color: #FCE39A; text-shadow: 0 0 12px rgba(242, 184, 75, .8); }
+[data-bal-num].fx-down { color: #FF8A8E; }
+
+/* "You passed Maya!" */
+.fx-callout {
+  position: absolute; z-index: 88; transform: translateX(-50%); pointer-events: none; white-space: nowrap;
+  padding: 8px 14px; border-radius: 14px; border: 2.5px solid #1B1230;
+  font: 15px 'Lilita One', sans-serif; letter-spacing: .04em; color: #2B1A04;
+  background: linear-gradient(180deg, #CFF7BF, #69C951); box-shadow: 0 6px 0 rgba(0, 0, 0, .25), 0 10px 24px rgba(0, 0, 0, .45);
+  animation: fx-callout 2.4s cubic-bezier(.2, .9, .3, 1.3) forwards;
+}
+.fx-callout.down { background: linear-gradient(180deg, #FFC2C4, #E5484D); color: #fff; text-shadow: 0 2px 0 #1B1230; }
+@keyframes fx-callout {
+  0% { opacity: 0; translate: 0 14px; scale: .6; }
+  12% { opacity: 1; translate: 0 0; scale: 1.08; }
+  20% { scale: 1; }
+  82% { opacity: 1; translate: 0 0; }
+  100% { opacity: 0; translate: 0 -16px; }
+}
+
+/* Toasts never block buttons: they let taps through, and on Home they sit above PLAY NOW */
+.toast { pointer-events: none; }
+#phone.on-home .toast { bottom: 182px; }
+
+/* ---------- Home: your live match ---------- */
+/* Sharko's bubble is drawn into the background image, so the card is big enough to cover it */
+.home-live {
+  position: absolute; z-index: 3; top: 146px; left: 14px; right: 14px; min-height: 128px; display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px; border-radius: 18px; text-align: left; color: #fff;
+  background: linear-gradient(180deg, #15414F, #0A1F2A); border: 2px solid #F6D58A;
+  box-shadow: 0 0 0 3px #1B1230, 0 14px 30px rgba(0, 0, 0, .55); animation: fx-hl-in .5s cubic-bezier(.2, .9, .3, 1.3);
+}
+@keyframes fx-hl-in { from { opacity: 0; translate: 0 -16px; scale: .95; } }
+.home-live .hl-tag { position: absolute; top: -11px; left: 14px; display: flex; align-items: center; gap: 5px; font: 12px 'Lilita One', sans-serif; letter-spacing: .06em; color: #fff; background: #E5484D; border: 2px solid #ffd9dc; border-radius: 10px; padding: 2px 8px; }
+.home-live .hl-tag i { width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: fx-blink 1s steps(2) infinite; }
+@keyframes fx-blink { 50% { opacity: .2; } }
+.home-live .hl-mid { flex: 1; min-width: 0; }
+.home-live .hl-score { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font: 26px 'Lilita One', sans-serif; letter-spacing: .04em; }
+.home-live .crest { width: 36px; height: 36px; flex: none; border-radius: 50%; display: grid; place-items: center; font: 10px 'Lilita One', sans-serif; letter-spacing: .03em; color: var(--t); background: radial-gradient(circle at 38% 28%, rgba(255, 255, 255, .4), transparent 58%), var(--c); border: 2px solid #E9EEF0; box-shadow: 0 0 0 1.5px #1B1230; }
+.home-live .hl-score em { font-style: normal; font-size: 12px; color: #F6D58A; padding: 1px 6px; border-radius: 7px; background: rgba(0, 0, 0, .35); }
+.home-live small { display: block; font-size: 12.5px; line-height: 1.35; font-weight: 800; color: #B8CDD4; }
+.home-live .hl-rank { flex: none; text-align: center; padding: 8px 12px; border-radius: 12px; border: 2px solid #1B1230; background: linear-gradient(180deg, #FCE39A, #DB952F); color: #2B1A04; }
+.home-live .hl-rank b { display: block; font: 26px/1 'Lilita One', sans-serif; }
+.home-live .hl-rank small { color: #5A3A0A; font-size: 9.5px; letter-spacing: .04em; }
+.home-live.question { border-color: #8BEB6E; animation: fx-hl-in .5s cubic-bezier(.2, .9, .3, 1.3), fx-hl-glow 1s ease-in-out infinite; }
+@keyframes fx-hl-glow { 50% { box-shadow: 0 0 0 3px #1B1230, 0 0 26px rgba(139, 235, 110, .7), 0 14px 30px rgba(0, 0, 0, .55); } }
+.home-live.final { border-color: #F2B84B; }
+#phone.has-live .bubble { display: none; }
+
+/* ---------- Live question: last seconds, friends' answers, suspense ---------- */
+#screen-lobby .qcard.hurry { border-color: #E5484D; box-shadow: 0 0 0 3px rgba(229, 72, 77, .3), 0 0 30px rgba(229, 72, 77, .45); }
+#screen-lobby .qcard.hurry .q-timer i { background: #E5484D; animation: fx-blink .5s steps(2) infinite; }
+#screen-lobby .qcard.hurry #gm-qsec { color: #FF8A8E; display: inline-block; animation: fx-beat .5s ease-in-out infinite; }
+@keyframes fx-beat { 50% { scale: 1.35; } }
+#screen-lobby .q-opt.on { animation: fx-lock .4s cubic-bezier(.2, .9, .3, 1.5); }
+@keyframes fx-lock { 0% { scale: .9; } 60% { scale: 1.06; } }
+#screen-lobby .q-opt.on::after { animation: fx-lock-ic .45s cubic-bezier(.2, .9, .3, 1.6); }
+@keyframes fx-lock-ic { from { scale: 2.2; opacity: 0; rotate: -30deg; } }
+
+#screen-lobby .q-who { margin-top: 10px; min-height: 30px; }
+#screen-lobby .q-who:empty { display: none; }
+#screen-lobby .qw-row { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 800; color: #B8CDD4; }
+#screen-lobby .qw-avs { display: flex; }
+#screen-lobby .qw-av { position: relative; width: 26px; height: 26px; margin-left: -6px; border-radius: 50%; display: block; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .4)); }
+#screen-lobby .qw-avs .qw-av:first-child { margin-left: 0; }
+#screen-lobby .qw-av svg { width: 100%; height: 100%; display: block; }
+#screen-lobby .qw-av.new { animation: fx-av-in .45s cubic-bezier(.2, .9, .3, 1.6); }
+@keyframes fx-av-in { from { scale: 0; } }
+#screen-lobby .qw-av .qw-q { position: absolute; right: -3px; bottom: -3px; width: 13px; height: 13px; border-radius: 50%; display: grid; place-items: center; font: 9px 'Lilita One', sans-serif; background: #F2B84B; color: #2B1A04; border: 1.5px solid #1B1230; }
+#screen-lobby .q-split { display: grid; gap: 8px; }
+#screen-lobby .q-split.n2 { grid-template-columns: 1fr 1fr; }
+#screen-lobby .q-split.n3 { grid-template-columns: 1fr 1fr 1fr; }
+#screen-lobby .qs-cell { display: flex; flex-direction: column; gap: 5px; }
+#screen-lobby .qs-bar { position: relative; height: 18px; border-radius: 9px; background: rgba(0, 0, 0, .35); border: 1.5px solid rgba(255, 255, 255, .1); overflow: hidden; }
+#screen-lobby .qs-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 9px; background: linear-gradient(90deg, #2A7F96, #4FB3C9); transition: width .5s cubic-bezier(.2, .8, .3, 1); }
+#screen-lobby .qs-cell.mine .qs-bar i { background: linear-gradient(90deg, #DB952F, #FCE39A); }
+#screen-lobby .qs-bar b { position: relative; display: block; text-align: center; font: 11.5px/15px 'Lilita One', sans-serif; color: #fff; text-shadow: 0 1px 0 #1B1230; }
+#screen-lobby .qs-cell .qw-avs { min-height: 26px; justify-content: center; }
+
+#screen-lobby .qcard.suspense { border-color: #C9A2FF; box-shadow: 0 0 0 3px rgba(201, 162, 255, .25), 0 0 30px rgba(201, 162, 255, .35); animation: fx-suspense .18s linear infinite; }
+@keyframes fx-suspense { 25% { translate: -1.5px 0; } 75% { translate: 1.5px 0; } }
+#screen-lobby .q-drum { margin-top: 10px; text-align: center; font: 22px 'Lilita One', sans-serif; letter-spacing: .06em; color: #E3D2FF; }
+#screen-lobby .q-drum span { display: inline-block; animation: fx-dots 1s steps(4) infinite; overflow: hidden; vertical-align: bottom; width: 1.2em; text-align: left; }
+@keyframes fx-dots { from { width: 0; } to { width: 1.2em; } }
+#screen-lobby .qcard.win.fresh { animation: fx-win .6s cubic-bezier(.2, .9, .3, 1.5); }
+@keyframes fx-win { 0% { scale: .9; } 50% { scale: 1.05; } }
+#screen-lobby .qcard.lose.fresh { animation: fx-lose .45s ease-out; }
+@keyframes fx-lose { 20% { translate: -8px 0; } 40% { translate: 7px 0; } 60% { translate: -5px 0; } 80% { translate: 3px 0; } }
+
+/* ---------- Live leaderboard: column labels ---------- */
+#screen-lobby .lr-head { display: grid; grid-template-columns: 1fr auto 54px; gap: 8px; padding: 0 0 6px 70px; font-size: 9.5px; font-weight: 800; letter-spacing: .08em; color: var(--dim); border-bottom: 1px solid rgba(255, 255, 255, .06); }
+#screen-lobby .lr-head span:last-child { text-align: right; }
+#screen-lobby .lr { position: relative; }
+
+@media (prefers-reduced-motion: reduce) {
+  .screen.is-active, .home-live, #screen-lobby .qcard.suspense, #screen-lobby .qcard.fresh, #screen-lobby .q-opt.on, .fx-callout { animation: none; }
+}

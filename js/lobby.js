@@ -275,6 +275,7 @@
   }
   function update() {
     if (!screen().classList.contains('is-active') || !rendered || (L.phase && L.phase !== 'waiting')) return;
+    if (!$('#lb-pot')) return; // another view (e.g. the picks screen) is showing
     const pk = $('#lb-picks'); if (pk) pk.innerHTML = GAME.picksCard();
     const keep = shownPot;
     $('#lb-pot').innerHTML = potHTML();

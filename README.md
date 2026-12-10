@@ -60,6 +60,7 @@ The match script (events, live questions, answers and points) is at the top of `
 - `js/lobby.js`, `css/lobby.css` – the lobby waiting room
 - `js/game.js`, `css/game.css` – picks, the live match with live questions, and full time
 - `js/auth.js`, `css/auth.css` – loading, sign-in and create-account screens
+- `js/fx.js`, `css/fx.css` – game feel: sound effects (synthesized, no audio files), vibration, button bounce, coins that fly to the balance and a counting balance. Sound and vibration follow the toggles in Profile › Settings
 - `js/results.js`, `js/profile.js` – the Results and Profile screens, from the two design files
 - `assets/fonts/` – Lilita One, Manrope and Bungee, the fonts used in the designs
 - `assets/img/` – images. These were cut from the design screenshots, so they are low resolution. Replace them with the original artwork, keeping the same file names.

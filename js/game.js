@@ -114,6 +114,14 @@
     return s;
   };
   const pickCorrect = (pk, v) => (pk.score ? v === pk.answer : v === pk.answer);
+  const fx = (name, ...a) => { if (window.FX) FX[name](...a); };
+  // While you watch the live screen, a revealed answer is held back for a drum roll before it counts.
+  const SUSPENSE_MS = 2100;
+  const hold = {}; // question id -> real time (ms) when the answer is shown
+  const held = (q) => hold[q.id] && now() < hold[q.id];
+  // Friends answer at different moments during the 15 seconds (2-11 s after the question opens).
+  const hashOf = (str) => { let x = 7; for (let i = 0; i < str.length; i++) x = (x * 31 + str.charCodeAt(i)) % 100003; return x; };
+  const answerDelay = (p, q) => 2 + (hashOf(p.name + q.id) % 10);
 
   // Points for a player at match time t. Picks score when they are decided; questions when revealed.
   function points(p, t) {
@@ -121,7 +129,7 @@
     PICKS.forEach((pk) => { if (t >= pk.res && p.picks && pickCorrect(pk, p.picks[pk.id])) picks += pk.pts; });
     QUESTIONS.forEach((q) => {
       const a = p.answers && p.answers[q.id];
-      if (t >= q.res && a === q.answer) { live += q.opts.find((o) => o[0] === a)[2]; right++; }
+      if (t >= q.res && !held(q) && a === q.answer) { live += q.opts.find((o) => o[0] === a)[2]; right++; }
     });
     return { picks, live, total: picks + live, right };
   }
@@ -170,6 +178,7 @@
     tab = 'feed';
     APP.go('matches');
     APP.toast('Kick-off! Watch for live questions ⚡');
+    fx('sfx', 'whistle', false);
   }
 
   /* =====================================================================
@@ -180,6 +189,7 @@
   const onLiveScreen = () => document.getElementById('screen-lobby').classList.contains('is-active') && L() && L().phase === 'live';
   function tick() {
     const S = L();
+    updateHome(S);
     if (!S || !S.game) { hidePush(); return; }
     const t = mt();
     if (lastT === null) lastT = t; // after a reload, don't replay old events
@@ -193,8 +203,13 @@
       if (t >= END + 3) {
         S.phase = 'final'; LOBBY.persist();
         const st = standings(END); const rank = st.findIndex((x) => x.p.you) + 1;
-        if (!onLiveOrLobby()) push({ icon: '🏁', title: 'FULL TIME', text: `${teamName('H')} ${scoreAt(END).join('–')} ${teamName('A')} · You finished #${rank}. Tap to see the podium!`, ms: 8000 });
-        if (onLiveOrLobby()) render();
+        if (!onLiveOrLobby()) push({ icon: '🏁', title: 'FULL TIME', text: `${teamName('H')} ${scoreAt(END).join('–')} ${teamName('A')} · You finished #${rank}. Tap to see the podium!`, ms: 8000, sound: 'whistle' });
+        if (onLiveOrLobby()) {
+          render();
+          fx('sfx', 'whistle');
+          const won = rank - 1 < split(st.length).length;
+          setTimeout(() => { fx('sfx', won ? 'fanfare' : 'wrong'); if (won) { fx('burst', '.pd.me .pd-av'); fx('buzz', [60, 80, 60, 80, 120]); } }, 1300);
+        }
       }
     }
     lastT = t;
@@ -208,7 +223,7 @@
     lastAttack = e.team || null;
     if (e.type === 'goal') {
       const s = scoreAt(e.t);
-      if (!onLiveScreen()) push({ icon: '⚽', title: `GOAL! ${minuteLabel(e.t)}`, text: `${teamName('H')} ${s[0]}–${s[1]} ${teamName('A')} · ${fill(e.text)}`, ms: 5000 });
+      if (!onLiveScreen()) push({ icon: '⚽', title: `GOAL! ${minuteLabel(e.t)}`, text: `${teamName('H')} ${s[0]}–${s[1]} ${teamName('A')} · ${fill(e.text)}`, ms: 5000, sound: 'goal' });
       else celebrate();
       const crew = players().filter((p) => !p.you);
       crew.slice(0, 2).forEach((p, i) => setTimeout(() => H().say(p, pickOne(GOAL_LINES)), 900 + i * 1500));
@@ -218,9 +233,10 @@
   const minuteLabel = (t) => clockLabel(t).replace('HT', "45'");
   function onQuestion(q) {
     const on = (k) => !window.PS || !PS.setting || PS.setting(k);
-    try { if (on('vibration') && navigator.vibrate) navigator.vibrate([60, 40, 60]); } catch (e) { /* not supported */ }
+    fx('buzz', [60, 40, 60]);
+    fx('sfx', 'question');
     if (!onLiveScreen() && on('alerts')) {
-      push({ icon: '⚡', title: `LIVE QUESTION · ${minuteLabel(q.open)}`, text: fill(q.text), cta: 'ANSWER', q: q.id, until: q.close });
+      push({ icon: '⚡', title: `LIVE QUESTION · ${minuteLabel(q.open)}`, text: fill(q.text), cta: 'ANSWER', q: q.id, until: q.close, sound: null });
     }
     const crew = players().filter((p) => !p.you);
     if (crew.length && Math.random() < 0.6) setTimeout(() => H().say(pickOne(crew), pickOne(Q_LINES)), 2500);
@@ -230,17 +246,84 @@
     const opt = q.opts.find((o) => o[0] === a);
     const ok = a === q.answer;
     if (!onLiveScreen()) {
-      push({ icon: ok ? '✅' : a ? '❌' : '⏱', title: ok ? `CORRECT! +${opt[2]} PTS` : a ? 'NOT THIS TIME' : 'YOU MISSED A QUESTION', text: fill(q.text), ms: 4500 });
+      push({ icon: ok ? '✅' : a ? '❌' : '⏱', title: ok ? `CORRECT! +${opt[2]} PTS` : a ? 'NOT THIS TIME' : 'YOU MISSED A QUESTION', text: fill(q.text), ms: 4500, sound: ok ? 'correct' : 'notify' });
+    } else {
+      hold[q.id] = now() + SUSPENSE_MS;
+      fx('sfx', 'drum');
+      setTimeout(() => {
+        if (!onLiveScreen()) return;
+        update(mt());
+        if (ok) {
+          fx('sfx', 'correct'); fx('buzz', [30, 50, 30]);
+          fx('burst', '#gm-q .qcard');
+          fx('flyText', `+${opt[2]}`, '#gm-q .qcard', '#gm-lb .lr.me .lr-pts');
+        } else { fx('sfx', 'wrong'); if (a) fx('buzz', 120); }
+      }, SUSPENSE_MS);
     }
     const crew = players().filter((p) => !p.you);
     if (crew.length && Math.random() < 0.5) setTimeout(() => H().say(pickOne(crew), pickOne(RES_LINES)), 1800);
   }
 
   /* =====================================================================
+     HOME: a card for your lobby or live match (replaces Sharko's tips)
+     ===================================================================== */
+  let homeSig = '';
+  function updateHome(S) {
+    const home = document.getElementById('screen-home'); if (!home) return;
+    let el = document.getElementById('home-live');
+    let html = ''; let cls = '';
+    if (S && window.PS) {
+      const h = H(); const m = match();
+      const crests = (mid) => `${h.crest(m.home, 36)}${mid}${h.crest(m.away, 36)}`;
+      if (S.phase === 'live') {
+        const t = mt(); const s = scoreAt(t); const st = standings(t); const r = st.findIndex((x) => x.p.you) + 1;
+        const q = QUESTIONS.find((x) => t >= x.open && t < x.close);
+        const ask = q && !(me().answers && me().answers[q.id]);
+        cls = ask ? 'question' : '';
+        html = `<span class="hl-tag"><i></i>LIVE</span>
+          <span class="hl-mid"><span class="hl-score">${crests(`<span>${s[0]} : ${s[1]}</span>`)}<em>${clockLabel(t)}</em></span>
+          <small>${ask ? '⚡ Live question! Tap to answer' : `Lobby #${h.esc(S.code)} · ${QUESTIONS.filter((x) => t >= x.open).length}/${QUESTIONS.length} questions asked`}</small></span>
+          <span class="hl-rank"><b>#${r}</b><small>OF ${st.length}</small></span>`;
+      } else if (S.phase === 'final' && !S.collected) {
+        const st = standings(END); const r = st.findIndex((x) => x.p.you) + 1;
+        cls = 'final';
+        html = `<span class="hl-tag" style="background:#DB952F">🏁 FT</span>
+          <span class="hl-mid"><span class="hl-score">${crests(`<span>${scoreAt(END).join(' : ')}</span>`)}</span><small>Full time! Tap to see the podium</small></span>
+          <span class="hl-rank"><b>#${r}</b><small>OF ${st.length}</small></span>`;
+      } else if (!S.phase || S.phase === 'waiting') {
+        const joined = players().length;
+        let sec = Math.max(0, Math.floor((APP.kickoff(m) - now()) / 1000));
+        const hh = Math.floor(sec / 3600); sec %= 3600;
+        const cd = `${hh ? `${hh}:` : ''}${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+        html = `<span class="hl-tag" style="background:#2A7F96;border-color:#BDEBF5">LOBBY</span>
+          <span class="hl-mid"><span class="hl-score">${crests('<em>VS</em>')}</span>
+          <small>${me() && me().picks ? `#${h.esc(S.code)} · kick-off in ${cd}` : '🎯 Make your picks before kick-off!'}</small></span>
+          <span class="hl-rank"><b>${joined}/6</b><small>CREW</small></span>`;
+      }
+    }
+    document.getElementById('phone').classList.toggle('has-live', !!html);
+    const play = home.querySelector('.play-btn');
+    if (play) {
+      const label = [...play.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+      const want = html ? 'My match' : 'Play now';
+      if (label && label.textContent.trim() !== want) label.textContent = want;
+    }
+    if (!html) { if (el) el.remove(); homeSig = ''; return; }
+    if (!el) {
+      el = document.createElement('button');
+      el.id = 'home-live'; el.dataset.go = 'matches'; el.type = 'button';
+      home.appendChild(el);
+    }
+    el.className = `home-live ${cls}`;
+    if (homeSig !== html) { homeSig = html; el.innerHTML = html; }
+  }
+
+  /* =====================================================================
      in-app "push" banner (shown when you're on another screen)
      ===================================================================== */
-  function push({ icon, title, text, cta, q, until, ms }) {
+  function push({ icon, title, text, cta, q, until, ms, sound = 'notify' }) {
     hidePush();
+    if (sound) fx('sfx', sound);
     document.getElementById('phone').insertAdjacentHTML('beforeend', `<div class="gm-push" id="gm-push" role="alert" ${q ? `data-q="${q}"` : ''}>
       <span class="gp-ic">${icon}</span><div class="gp-txt"><small>SHARKO · ${title}</small><b>${H().esc(text)}</b>${until ? '<i class="gp-timer"><i id="gp-bar"></i></i>' : ''}</div>
       ${cta ? `<span class="gp-cta">${cta} ›</span>` : ''}</div>`);
@@ -303,6 +386,7 @@
     p.picks = { winner: draft.winner, first: draft.first, btts: draft.btts, ou: draft.ou, score: draft.score };
     if (first) L().chat.push({ sys: true, text: 'You locked in your picks' });
     LOBBY.persist();
+    fx('sfx', first ? 'correct' : 'lock'); fx('buzz', 30);
     view = null; LOBBY.rerender();
     APP.toast(first ? 'Picks locked in! Now kick off when your crew is ready.' : 'Picks saved');
   }
@@ -397,12 +481,23 @@
     }
     const last = EVENTS.filter((e) => e.t <= t).slice(-1)[0];
     set('gm-cap', 'cap', last ? `<span class="ev-min">${minuteLabel(last.t)}</span>${h.esc(fill(last.text))}` : 'Kick-off coming up…');
-    set('gm-q', 'q', questionHTML(t));
+    const qh = questionHTML(t);
+    const qEl = $('#gm-q');
+    if (qEl && (force || sig.q !== qh)) { sig.q = qh; qEl.innerHTML = qh; delete sig.qwho; }
     const bar = $('#gm-qbar'); const q = QUESTIONS.find((x) => t >= x.open && t < x.close);
     if (bar && q) bar.style.width = `${Math.max(0, (q.close - t) / QUESTION_SECONDS) * 100}%`;
-    const qs = $('#gm-qsec'); if (qs && q) qs.textContent = Math.ceil((q.close - t) / S.game.speed);
+    const secs = q ? Math.ceil((q.close - t) / S.game.speed) : 0;
+    const qs = $('#gm-qsec'); if (qs && q) qs.textContent = secs;
+    if (q) {
+      const mine = me().answers && me().answers[q.id];
+      set('gm-qwho', 'qwho', whoHTML(q, t, mine));
+      const card = $('#gm-q .qcard'); if (card) card.classList.toggle('hurry', !mine && secs <= 3);
+      // The clock ticks in the last 5 seconds, louder in the last 3.
+      if (!mine && secs !== lastSec && secs > 0 && secs <= 5) { fx('sfx', secs <= 3 ? 'hurry' : 'tick'); if (secs <= 3) fx('buzz', 15); }
+      lastSec = secs;
+    }
     set('gm-pot', 'pot', `${h.coinIc(13)} ${h.fmt(LOBBY.h.pot())} pot`);
-    set('gm-lb', 'lb', leaderboardHTML(t));
+    setLeaderboard(t, force);
     if (tab === 'feed') set('gm-tab', 'tab-feed', feedHTML(t));
     else if (tab === 'mine') set('gm-tab', 'tab-mine', mineHTML(t));
     else if (tab === 'chat' && (force || !$('#lb-chat'))) {
@@ -415,11 +510,61 @@
     }
   }
 
+  let lastSec = null;
+  // Rows slide to their new place when the order changes (FLIP).
+  function setLeaderboard(t, force) {
+    const el = $('#gm-lb'); if (!el) return;
+    const html = leaderboardHTML(t);
+    if (!force && sig.lb === html) return;
+    const before = {};
+    el.querySelectorAll('.lr').forEach((r) => { before[r.dataset.n] = r.getBoundingClientRect().top; });
+    sig.lb = html; el.innerHTML = html;
+    if (force) return;
+    const k = window.FX ? FX.scale() : 1;
+    el.querySelectorAll('.lr').forEach((r) => {
+      const b = before[r.dataset.n]; if (b === undefined) return;
+      const d = (b - r.getBoundingClientRect().top) / k;
+      if (Math.abs(d) > 2) r.animate([{ transform: `translateY(${d}px)`, zIndex: 2 }, { transform: 'none', zIndex: 2 }], { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    });
+  }
+
+  // Friends who answered the open question. Before you answer you only see that they did;
+  // after you lock in you see how the lobby split.
+  const seenWho = {};
+  function whoHTML(q, t, mine) {
+    const crew = players().filter((p) => !p.you);
+    const done = crew.filter((p) => p.answers && p.answers[q.id] && t >= q.open + answerDelay(p, q));
+    const seen = seenWho[q.id] || (seenWho[q.id] = new Set());
+    const av = (p, hidden) => {
+      const isNew = !seen.has(p.name); seen.add(p.name);
+      return `<span class="qw-av ${isNew ? 'new' : ''}" title="${H().esc(p.name)}">${PS.animal(p.animal)}${hidden ? '<i class="qw-q">?</i>' : ''}</span>`;
+    };
+    if (!mine) {
+      if (!done.length) return '';
+      const names = done.map((p) => p.name);
+      const who = names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} and ${names[1]}` : `${names[0]} and ${names.length - 1} more`;
+      return `<div class="qw-row"><span class="qw-avs">${done.map((p) => av(p, true)).join('')}</span><span>${H().esc(who)} answered. Your turn!</span></div>`;
+    }
+    return splitHTML(q, done, mine, av);
+  }
+  function splitHTML(q, done, mine, av) {
+    const total = done.length + (mine ? 1 : 0);
+    const meAv = `<span class="qw-av">${PS.animal(PS.look().animal)}</span>`;
+    return `<div class="q-split n${q.opts.length}">${q.opts.map(([k]) => {
+      const here = done.filter((p) => p.answers[q.id] === k);
+      const n = here.length + (mine === k ? 1 : 0);
+      const pct = total ? Math.round((n / total) * 100) : 0;
+      return `<div class="qs-cell ${mine === k ? 'mine' : ''}"><div class="qs-bar"><i style="width:${pct}%"></i><b>${pct}%</b></div>
+        <span class="qw-avs">${mine === k ? meAv : ''}${here.map((p) => av(p, false)).join('')}</span></div>`;
+    }).join('')}</div>`;
+  }
+
   function questionHTML(t) {
     const h = H(); const S = L();
     const open = QUESTIONS.find((q) => t >= q.open && t < q.close);
     const pending = QUESTIONS.find((q) => t >= q.close && t < q.res);
-    const revealed = QUESTIONS.filter((q) => t >= q.res && t < q.res + 9).slice(-1)[0];
+    // A result stays up for 9 match-seconds, and at least 3.5 s after the drum roll.
+    const revealed = QUESTIONS.filter((q) => t >= q.res && (t < q.res + 9 || (hold[q.id] && now() < hold[q.id] + 3500))).slice(-1)[0];
     const my = me().answers || {};
     const asked = QUESTIONS.filter((q) => t >= q.open).length;
     const plate = (txt, cls = '') => `<div class="q-plate ${cls}">${txt}</div>`;
@@ -428,15 +573,26 @@
       return `<div class="qcard open ${a ? 'answered' : ''}">${plate(`⚡ LIVE QUESTION · ${minuteLabel(open.open)}`)}
         <p class="q-text">${h.esc(fill(open.text))}</p>
         <div class="q-opts n${open.opts.length}">${open.opts.map(([k, label, pts]) => `<button class="q-opt ${a === k ? 'on' : ''} ${a && a !== k ? 'dim' : ''}" ${a ? 'disabled' : ''} onclick="GAME.answer('${open.id}','${k}')"><span>${h.esc(fill(label))}</span><em>+${pts}</em></button>`).join('')}</div>
+        <div class="q-who" id="gm-qwho"></div>
         <div class="q-timer"><i id="gm-qbar"></i></div>
         <p class="q-foot">${a ? '🔒 Locked in. Waiting for the result…' : `<b id="gm-qsec">${QUESTION_SECONDS}</b>s left to answer`}</p></div>`;
+    }
+    if (revealed && held(revealed)) {
+      const a = my[revealed.id];
+      return `<div class="qcard suspense">${plate('🥁 VAR · CHECKING THE ANSWER')}
+        <p class="q-text">${h.esc(fill(revealed.text))}</p>
+        <p class="q-res">${a ? `Your answer: <b>${h.esc(fill(revealed.opts.find((o) => o[0] === a)[1]))}</b>` : 'You did not answer this one.'}</p>
+        <p class="q-drum">AND THE ANSWER IS<span>...</span></p></div>`;
     }
     if (revealed) {
       const a = my[revealed.id]; const ok = a === revealed.answer; const pts = ok ? revealed.opts.find((o) => o[0] === a)[2] : 0;
       const right = fill(revealed.opts.find((o) => o[0] === revealed.answer)[1]);
-      return `<div class="qcard ${ok ? 'win' : 'lose'}">${plate(ok ? `CORRECT! +${pts}` : a ? 'NOT THIS TIME' : 'MISSED IT', ok ? 'green' : 'red')}
+      const crew = players().filter((p) => !p.you && p.answers && p.answers[revealed.id]);
+      const split = splitHTML(revealed, crew, a, (p) => `<span class="qw-av" title="${h.esc(p.name)}">${PS.animal(p.animal)}</span>`);
+      return `<div class="qcard ${ok ? 'win' : 'lose'} fresh">${plate(ok ? `CORRECT! +${pts}` : a ? 'NOT THIS TIME' : 'MISSED IT', ok ? 'green' : 'red')}
         <p class="q-text">${h.esc(fill(revealed.text))}</p>
         <p class="q-res">Answer: <b>${h.esc(right)}</b>${a && !ok ? ` · you said ${h.esc(fill(revealed.opts.find((o) => o[0] === a)[1]))}` : ''}</p>
+        <div class="q-who">${split}</div>
         ${ok ? '<div class="q-coins"><i></i><i></i><i></i><i></i><i></i></div>' : ''}</div>`;
     }
     if (pending) {
@@ -460,13 +616,26 @@
       else flashes[x.p.name].total = x.total;
     });
     const prevRanks = seenRank || ranks; seenRank = ranks;
-    return st.map((x, i) => {
+    // Did you pass someone, or did someone pass you?
+    const myI = st.findIndex((x) => x.p.you);
+    if (myI >= 0 && onLiveScreen()) {
+      const was = prevRanks[st[myI].p.name];
+      if (was !== undefined && was !== myI) {
+        const other = myI < was ? st[myI + 1] : st[myI - 1];
+        const up = myI < was;
+        setTimeout(() => {
+          fx('sfx', up ? 'rankup' : 'rankdown');
+          fx('callout', up ? `⬆ You passed ${other ? other.p.name : 'a friend'}!` : `😤 ${other ? other.p.name : 'Someone'} passed you`, '#gm-lb .lr.me', up ? '' : 'down');
+        }, 450);
+      }
+    }
+    return `<div class="lr-head"><span>PLAYER</span><span>${n >= 1 ? 'PRIZE IF IT ENDED NOW' : ''}</span><span>PTS</span></div>` + st.map((x, i) => {
       const f = flashes[x.p.name]; const moved = prevRanks[x.p.name] - i;
       const prize = i < sp.length ? Math.floor((pot * sp[i]) / 100) : 0;
-      return `<div class="lr ${x.p.you ? 'me' : ''} ${moved > 0 ? 'up' : ''}">
+      return `<div class="lr ${x.p.you ? 'me' : ''} ${moved > 0 ? 'up' : ''}" data-n="${h.esc(x.p.name)}">
         <span class="rk r${i + 1}">${i + 1}</span>
         <span class="mini">${PS.animal(x.p.you ? PS.look().animal : x.p.animal)}</span>
-        <span class="lr-name"><b>${h.esc(x.p.you ? 'You' : x.p.name)}</b><small>picks ${x.picks} · live ${x.live}</small></span>
+        <span class="lr-name"><b>${h.esc(x.p.you ? 'You' : x.p.name)}</b></span>
         ${prize ? `<span class="lr-prize">${h.coinIc(12)}${h.fmt(prize)}</span>` : '<span></span>'}
         <span class="lr-pts">${x.total}${f && f.until > now() ? `<i class="gain">+${f.gain}</i>` : ''}</span>
       </div>`;
@@ -503,6 +672,8 @@
   }
 
   function celebrate() {
+    fx('sfx', 'goal'); fx('buzz', [80, 50, 140]);
+    fx('shake', '#screen-lobby .bc', 7); fx('shake', '#gm-pitch', 5);
     const b = $('#gm-burst'); if (!b) return;
     b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
   }
@@ -548,7 +719,7 @@
     const st = standings(END); const sp = split(st.length); const myI = st.findIndex((x) => x.p.you);
     const prize = myI < sp.length ? Math.floor((H().pot() * sp[myI]) / 100) : 0;
     S.collected = true; LOBBY.persist();
-    if (prize) APP.addCoins(prize);
+    if (prize) APP.addCoins(prize, '#screen-lobby .gm-big.pulse');
     if (myI === 0 && window.STATS) STATS.add('wins');
     APP.toast(`+${H().fmt(prize)} coins collected!`);
     renderFinal();
@@ -591,7 +762,7 @@
       const p = me(); p.answers = p.answers || {};
       if (p.answers[id]) return;
       p.answers[id] = k; LOBBY.persist();
-      try { navigator.vibrate && navigator.vibrate(30); } catch (e) { /* not supported */ }
+      fx('sfx', 'lock'); fx('buzz', 30);
       update(t, true);
     },
     tab(k) { tab = k; render(); },
@@ -609,7 +780,7 @@
         <div class="sh-btns"><button class="btn stay" onclick="LOBBY.closeSheet()">STAY</button><button class="btn go" onclick="GAME.confirmExit()">LEAVE</button></div>`);
     },
     confirmExit() { H().closeSheet(); hidePush(); view = null; LOBBY.end(); },
-    reset() { view = null; lastT = null; seenRank = null; hidePush(); },
+    reset() { view = null; lastT = null; seenRank = null; hidePush(); Object.keys(hold).forEach((k) => delete hold[k]); updateHome(null); },
   };
 
   setInterval(tick, 400);
