@@ -109,6 +109,7 @@
       seq.forEach(([n, at, dur]) => { tone(NOTE(n), { at, dur, type: 'sawtooth', vol: 0.07, lp: 2600, attack: 0.02 }); tone(NOTE(n + 4), { at, dur, type: 'sawtooth', vol: 0.05, lp: 2600, attack: 0.02 }); });
       tone(NOTE(84), { at: 0.46, dur: 0.8, vol: 0.06 });
     },
+    pop() { tone(380, { dur: 0.09, to: 900, vol: 0.12 }); tone(1200, { at: 0.06, dur: 0.06, vol: 0.04 }); },
     spinTick() { noise({ dur: 0.03, vol: 0.12, type: 'highpass', freq: 3500 }); tone(900, { dur: 0.025, type: 'square', vol: 0.025, lp: 3000 }); },
     jackpot() { SOUNDS.fanfare(); [84, 88, 91, 96].forEach((n, i) => tone(NOTE(n), { at: 0.9 + i * 0.07, dur: 0.3, type: 'triangle', vol: 0.08 })); },
   };
@@ -284,6 +285,24 @@
       ], { duration: 800 + Math.random() * 400, easing: 'cubic-bezier(.1,.7,.3,1)' }).onfinish = () => s.remove();
     }
   }
+  // An emote that floats up the screen with the sender's avatar (Clash Royale style).
+  function floatEmote(emoji, avatarHTML, name, mine) {
+    const el = document.createElement('div');
+    el.className = `fx-emote ${mine ? 'mine' : ''}`;
+    el.innerHTML = `<span class="fe-emoji">${emoji}</span><span class="fe-who"><span class="fe-av">${avatarHTML}</span>${name.replace(/[<>&]/g, '')}</span>`;
+    const x = mine ? 60 + Math.random() * 40 : 190 + Math.random() * 140; // yours rise from the emote button (left)
+    el.style.left = `${x}px`; el.style.top = '640px';
+    phone().appendChild(el);
+    if (reduceMotion()) { setTimeout(() => el.remove(), 1800); return; }
+    const drift = (Math.random() - 0.5) * 60;
+    el.animate([
+      { transform: 'translate(-50%,0) scale(.3)', opacity: 0 },
+      { transform: 'translate(-50%,-40px) scale(1.2)', opacity: 1, offset: 0.12 },
+      { transform: `translate(calc(-50% + ${drift / 2}px),-150px) scale(1) rotate(${drift / 6}deg)`, opacity: 1, offset: 0.55 },
+      { transform: `translate(calc(-50% + ${drift}px),-300px) scale(.9) rotate(${-drift / 6}deg)`, opacity: 0 },
+    ], { duration: 2400, easing: 'cubic-bezier(.3,.7,.4,1)' }).onfinish = () => el.remove();
+  }
+
   function shake(el, strength = 6) {
     el = resolve(el);
     if (!el || reduceMotion()) return;
@@ -291,5 +310,5 @@
     el.animate([{ translate: '0 0' }, { translate: `${-s}px ${s / 2}px` }, { translate: `${s}px ${-s / 2}px` }, { translate: `${-s / 2}px ${s / 3}px` }, { translate: `${s / 2}px 0` }, { translate: '0 0' }], { duration: 420, easing: 'ease-out' });
   }
 
-  window.FX = { sfx, buzz, coinsFrom, balanceFrom, flyText, callout, burst, shake, scale };
+  window.FX = { sfx, buzz, coinsFrom, balanceFrom, flyText, callout, burst, shake, scale, floatEmote };
 })();

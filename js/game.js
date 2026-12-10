@@ -123,16 +123,54 @@
   const hashOf = (str) => { let x = 7; for (let i = 0; i < str.length; i++) x = (x * 31 + str.charCodeAt(i)) % 100003; return x; };
   const answerDelay = (p, q) => 2 + (hashOf(p.name + q.id) % 10);
 
+  /* ---------- combo + boosters ----------
+     Combo: right answers in a row multiply the next right answer (2nd in a row ×1.5, 3rd and on ×2).
+     Boosters (one per question, chosen before you answer):
+       Double Down: ×2 if right, but you lose the question's points if wrong.
+       Shield: a wrong answer does not break your combo.
+       Peek: see how your crew answered before you choose.                      */
+  const comboMult = (streak) => (streak >= 2 ? 2 : streak === 1 ? 1.5 : 1);
+  const BY_RES = [...QUESTIONS].sort((a, b) => a.res - b.res || a.open - b.open);
+  function liveRun(p, t) {
+    let live = 0; let right = 0; let streak = 0; const per = {};
+    BY_RES.forEach((q) => {
+      if (t < q.res || held(q)) return;
+      const a = p.answers && p.answers[q.id]; const b = p.boost && p.boost[q.id];
+      const base = a ? q.opts.find((o) => o[0] === a)[2] : 0;
+      if (a && a === q.answer) {
+        const combo = comboMult(streak); const pts = Math.round(base * combo * (b === 'dd' ? 2 : 1));
+        live += pts; right++; streak++;
+        per[q.id] = { pts, combo, dd: b === 'dd', streak };
+      } else {
+        const pts = a && b === 'dd' ? -base : 0;
+        const saved = !!(a && b === 'shield' && streak > 0);
+        live += pts; if (!saved) streak = 0;
+        per[q.id] = { pts, dd: b === 'dd', saved, streak };
+      }
+    });
+    return { live, right, streak, per };
+  }
+
   // Points for a player at match time t. Picks score when they are decided; questions when revealed.
   function points(p, t) {
-    let picks = 0; let live = 0; let right = 0;
+    let picks = 0;
     PICKS.forEach((pk) => { if (t >= pk.res && p.picks && pickCorrect(pk, p.picks[pk.id])) picks += pk.pts; });
-    QUESTIONS.forEach((q) => {
-      const a = p.answers && p.answers[q.id];
-      if (t >= q.res && !held(q) && a === q.answer) { live += q.opts.find((o) => o[0] === a)[2]; right++; }
-    });
-    return { picks, live, total: picks + live, right };
+    const r = liveRun(p, t);
+    return { picks, live: r.live, total: picks + r.live, right: r.right, streak: r.streak };
   }
+
+  // Your boosters, kept between matches. You start with 2 of each; more in the Market.
+  const BOOSTERS = {
+    dd: { ic: '⚡', name: 'Double Down', short: '×2', desc: 'Double points if you are right, lose them if you are wrong', price: 150 },
+    shield: { ic: '🛡️', name: 'Shield', short: 'SAFE', desc: 'A wrong answer won\'t break your combo', price: 100 },
+    peek: { ic: '👁️', name: 'Peek', short: 'PEEK', desc: 'See how your crew answered before you choose', price: 80 },
+  };
+  const BKEY = 'sharko.boosters.v1';
+  let inv = { dd: 2, shield: 2, peek: 2 };
+  try { Object.assign(inv, JSON.parse(localStorage.getItem(BKEY) || '{}')); } catch (e) { /* defaults */ }
+  const saveInv = () => { try { localStorage.setItem(BKEY, JSON.stringify(inv)); } catch (e) { /* ignore */ } };
+  let armed = null; // { q: question id, k: 'dd' | 'shield' } until you answer
+  const peeked = {}; // question id -> true
   function standings(t) {
     return players().map((p, i) => ({ p, i, ...points(p, t) }))
       .sort((a, b) => b.total - a.total || b.right - a.right || a.i - b.i);
@@ -167,9 +205,15 @@
     if (!me().picks) { APP.toast('Make your picks first. They are worth up to 250 points!'); openPicks(); return; }
     S.players.forEach((p) => { if (p.status === 'invited') { p.status = 'declined'; S.chat.push({ sys: true, text: `${p.name} missed the kick-off` }); } });
     players().forEach((p) => {
-      if (!p.you) { if (!p.picks) p.picks = randomPicks(); p.answers = randomAnswers(); }
+      if (!p.you) {
+        if (!p.picks) p.picks = randomPicks();
+        p.answers = randomAnswers();
+        p.boost = {};
+        if (Math.random() < 0.6) p.boost[pickOne(QUESTIONS).id] = Math.random() < 0.6 ? 'dd' : 'shield';
+      }
     });
     me().answers = me().answers || {};
+    me().boost = me().boost || {};
     S.phase = 'live';
     S.game = { base: { real: now(), t: 0 }, speed: 1 };
     S.chat.push({ sys: true, text: 'Kick-off! Live questions will pop up during the match. Good luck!' });
@@ -227,6 +271,7 @@
       else celebrate();
       const crew = players().filter((p) => !p.you);
       crew.slice(0, 2).forEach((p, i) => setTimeout(() => H().say(p, pickOne(GOAL_LINES)), 900 + i * 1500));
+      if (onLiveScreen()) crew.slice(0, 3).forEach((p, i) => setTimeout(() => { showEmote(pickOne(['🔥', '😱', '⚽', '👏', '😭']), p); fx('sfx', 'pop'); }, 700 + i * 500));
     }
     if (e.t === END && !onLiveScreen()) { /* the final push is sent when the phase changes */ }
   }
@@ -243,26 +288,72 @@
   }
   function onReveal(q) {
     const a = me().answers && me().answers[q.id];
-    const opt = q.opts.find((o) => o[0] === a);
     const ok = a === q.answer;
+    const result = () => liveRun(me(), mt()).per[q.id] || { pts: 0 };
     if (!onLiveScreen()) {
-      push({ icon: ok ? '✅' : a ? '❌' : '⏱', title: ok ? `CORRECT! +${opt[2]} PTS` : a ? 'NOT THIS TIME' : 'YOU MISSED A QUESTION', text: fill(q.text), ms: 4500, sound: ok ? 'correct' : 'notify' });
+      const r = result();
+      push({ icon: ok ? '✅' : a ? '❌' : '⏱', title: ok ? `CORRECT! +${r.pts} PTS` : r.pts < 0 ? `WRONG · ${r.pts} PTS` : a ? 'NOT THIS TIME' : 'YOU MISSED A QUESTION', text: fill(q.text), ms: 4500, sound: ok ? 'correct' : 'notify' });
     } else {
       hold[q.id] = now() + SUSPENSE_MS;
       fx('sfx', 'drum');
       setTimeout(() => {
         if (!onLiveScreen()) return;
         update(mt());
+        const r = result();
         if (ok) {
-          fx('sfx', 'correct'); fx('buzz', [30, 50, 30]);
+          fx('sfx', r.combo > 1 || r.dd ? 'fanfare' : 'correct'); fx('buzz', [30, 50, 30]);
           fx('burst', '#gm-q .qcard');
-          fx('flyText', `+${opt[2]}`, '#gm-q .qcard', '#gm-lb .lr.me .lr-pts');
-        } else { fx('sfx', 'wrong'); if (a) fx('buzz', 120); }
+          fx('flyText', `+${r.pts}`, '#gm-q .qcard', '#gm-lb .lr.me .lr-pts');
+        } else {
+          fx('sfx', 'wrong'); if (a) fx('buzz', 120);
+          if (r.pts < 0) fx('flyText', `${r.pts}`, '#gm-q .qcard', '#gm-lb .lr.me .lr-pts', 'neg');
+        }
+        friendsReact(q);
       }, SUSPENSE_MS);
     }
     const crew = players().filter((p) => !p.you);
     if (crew.length && Math.random() < 0.5) setTimeout(() => H().say(pickOne(crew), pickOne(RES_LINES)), 1800);
   }
+
+  /* =====================================================================
+     EMOTES: quick reactions that float up on everyone's screen
+     ===================================================================== */
+  const EMOTES = ['😂', '🔥', '😱', '😭', '👏', '🦈'];
+  let lastEmote = 0;
+  function showEmote(e, p) {
+    const you = !p || p.you;
+    fx('floatEmote', e, PS.animal(you ? PS.look().animal : p.animal), you ? 'You' : p.name, you);
+  }
+  function sendEmote(e) {
+    if (now() - lastEmote < 900) return; // a short cooldown so it stays fun
+    lastEmote = now();
+    showEmote(e, null);
+    fx('sfx', 'pop');
+    // Sometimes a friend answers your emote.
+    const crew = players().filter((p) => !p.you);
+    if (crew.length && Math.random() < 0.55) setTimeout(() => { if (onLiveScreen()) { showEmote(pickOne(['😂', '🔥', '👏', '😎', '🦈', e]), pickOne(crew)); fx('sfx', 'pop'); } }, 900 + Math.random() * 1200);
+  }
+  // Friends react after a result: happy if they were right, sad if not.
+  function friendsReact(q) {
+    if (!onLiveScreen()) return;
+    const crew = players().filter((p) => !p.you && p.answers && p.answers[q.id]);
+    crew.filter(() => Math.random() < 0.45).slice(0, 2).forEach((p, i) => setTimeout(() => {
+      if (!onLiveScreen()) return;
+      showEmote(p.answers[q.id] === q.answer ? pickOne(['😎', '🔥', '👏', '💰']) : pickOne(['😭', '😱', '🤦', '😤']), p);
+      fx('sfx', 'pop');
+    }, 600 + i * 900));
+  }
+
+  // Sharko, the host, reacts to the match inside the question card.
+  const HOST_LINES = [
+    'Stay sharp, captain. The next big moment is coming!',
+    'I smell a goal… or is that the sea?',
+    'Answer fast and keep your combo burning 🔥',
+    'Save your Double Down for a question you are sure about.',
+    'Your crew is watching. Don\'t let them pass you!',
+    'Big moments = big points. Keep your phone close.',
+  ];
+  const hostHTML = (mood) => `<span class="host ${mood}" aria-hidden="true">${PS.animal('shark')}</span>`;
 
   /* =====================================================================
      HOME: a card for your lobby or live match (replaces Sharko's tips)
@@ -349,39 +440,66 @@
   function openPicks() {
     const p = me();
     draft = p.picks ? { ...p.picks } : { score: '1-1' };
+    pkStep = p.picks ? PICKS.length : 0; pkDir = 1;
     view = 'picks';
     renderPicks();
   }
+  // One question at a time, like a deck of cards; the last card is a summary with LOCK IN.
+  let pkStep = 0; let pkDir = 1;
   function renderPicks() {
-    saveScroll();
     const h = H(); const m = match();
+    const total = PICKS.length;
     const done = PICKS.filter((pk) => draft[pk.id] !== undefined).length;
     const [hs, as] = draft.score.split('-').map(Number);
+    const label = (pk) => (pk.score ? draft.score.replace('-', ' – ') : draft[pk.id] === undefined ? '—' : fill(pk.opts.find((o) => o[0] === draft[pk.id])[1]));
+    const dots = PICKS.map((pk, i) => `<button class="pkd-dot ${i === pkStep ? 'cur' : ''} ${draft[pk.id] !== undefined ? 'set' : ''}" onclick="GAME.pkGo(${i})" aria-label="Question ${i + 1}"></button>`).join('')
+      + `<button class="pkd-dot sum ${pkStep === total ? 'cur' : ''}" onclick="GAME.pkGo(${total})" aria-label="Summary">✓</button>`;
+    let card;
+    if (pkStep < total) {
+      const pk = PICKS[pkStep];
+      card = `<div class="pkd-card in ${pkDir < 0 ? 'back' : ''}" id="pk-card">
+        <div class="pkd-top"><span class="pkd-n">QUESTION ${pkStep + 1} OF ${total}</span><span class="pk-pts">+${pk.pts} PTS</span></div>
+        <h3 class="pkd-q">${h.esc(pk.text)}</h3>
+        ${pk.score ? `<div class="pk-score">
+            <div class="pk-side">${h.crest(m.home, 46)}<div class="stepper"><button onclick="GAME.step(0,-1)" aria-label="Fewer goals">–</button><b>${hs}</b><button onclick="GAME.step(0,1)" aria-label="More goals">+</button></div></div>
+            <span class="pk-colon">:</span>
+            <div class="pk-side">${h.crest(m.away, 46)}<div class="stepper"><button onclick="GAME.step(1,-1)" aria-label="Fewer goals">–</button><b>${as}</b><button onclick="GAME.step(1,1)" aria-label="More goals">+</button></div></div>
+          </div><button class="gm-big pkd-next" onclick="GAME.pkGo(${total})">THAT'S MY SCORE ›</button>`
+        : `<div class="pkd-opts">${pk.opts.map(([k, lbl]) => `<button class="pkd-opt ${draft[pk.id] === k ? 'on' : ''}" onclick="GAME.pick('${pk.id}','${k}')">${k === 'H' ? h.crest(m.home, 38) : k === 'A' ? h.crest(m.away, 38) : ''}<span>${h.esc(fill(lbl))}</span></button>`).join('')}</div>`}
+        <div class="pkd-nav">${pkStep > 0 ? `<button onclick="GAME.pkGo(${pkStep - 1})">‹ BACK</button>` : '<span></span>'}${draft[pk.id] !== undefined && !pk.score ? `<button onclick="GAME.pkGo(${pkStep + 1})">NEXT ›</button>` : '<span></span>'}</div>
+      </div>`;
+    } else {
+      card = `<div class="pkd-card sum in ${pkDir < 0 ? 'back' : ''}" id="pk-card">
+        <div class="pkd-top"><span class="pkd-n">YOUR PICKS</span><span class="pk-pts">UP TO ${MAX_PICKS} PTS</span></div>
+        ${PICKS.map((pk, i) => `<button class="pkd-row ${draft[pk.id] === undefined ? 'todo' : ''}" onclick="GAME.pkGo(${i})"><small>${h.esc(pk.text)}</small><b>${h.esc(label(pk))}</b><em>+${pk.pts}</em></button>`).join('')}
+        <button class="gm-big ${done === total ? 'pulse' : ''}" onclick="GAME.lockPicks()">${me().picks ? 'SAVE MY PICKS' : 'LOCK IN MY PICKS'}</button>
+      </div>`;
+    }
     screen().innerHTML = `${h.rays}<div class="scroll gm" id="gm-scroll">${h.status}
       <div class="topbar">${h.balance()}<div class="iconbtn" onclick="GAME.closePicks()" aria-label="Back to the lobby">${h.I('<path d="m15 18-6-6 6-6"/>', '#F6D58A', 24, 2.6)}</div></div>
       <div class="lb-head"><div class="woodsign"><b>MATCH PICKS</b></div></div>
-      <div class="pk-intro">
-        <div class="pk-teams">${h.crest(m.home, 40)}<span>VS</span>${h.crest(m.away, 40)}</div>
-        <p>Answer before kick-off. Each right answer scores points on the lobby scoreboard. <b>Up to ${MAX_PICKS} pts.</b></p>
-        <div class="pk-progress"><i style="width:${(done / PICKS.length) * 100}%"></i></div><small>${done}/${PICKS.length} ANSWERED</small>
-      </div>
-      ${PICKS.map((pk, i) => `<div class="pk card ${draft[pk.id] !== undefined ? 'set' : ''}">
-        <div class="pk-top"><span class="pk-n">${i + 1}</span><b>${pk.text}</b><span class="pk-pts">+${pk.pts}</span></div>
-        ${pk.score ? `<div class="pk-score">
-            <div class="pk-side">${h.crest(m.home, 34)}<div class="stepper"><button onclick="GAME.step(0,-1)" aria-label="Fewer goals">–</button><b>${hs}</b><button onclick="GAME.step(0,1)" aria-label="More goals">+</button></div></div>
-            <span class="pk-colon">:</span>
-            <div class="pk-side">${h.crest(m.away, 34)}<div class="stepper"><button onclick="GAME.step(1,-1)" aria-label="Fewer goals">–</button><b>${as}</b><button onclick="GAME.step(1,1)" aria-label="More goals">+</button></div></div>
-          </div>`
-        : `<div class="pk-opts n${pk.opts.length}">${pk.opts.map(([k, label]) => `<button class="pk-opt ${draft[pk.id] === k ? 'on' : ''}" onclick="GAME.pick('${pk.id}','${k}')">${k === 'H' ? h.crest(m.home, 22) : k === 'A' ? h.crest(m.away, 22) : ''}<span>${h.esc(fill(label))}</span></button>`).join('')}</div>`}
-      </div>`).join('')}
-      <button class="gm-big" onclick="GAME.lockPicks()">${me().picks ? 'SAVE MY PICKS' : 'LOCK IN MY PICKS'}</button>
+      <div class="pkd-head">${h.crest(m.home, 30)}<b>${h.esc(TEAMS[m.home][0])}</b><span class="pkd-vs">VS</span><b>${h.esc(TEAMS[m.away][0])}</b>${h.crest(m.away, 30)}</div>
+      <div class="pkd-dots">${dots}</div>
+      <div class="pkd-deck"><i class="pkd-ghost g2"></i><i class="pkd-ghost g1"></i>${card}</div>
       <p class="gm-note">You can change your picks until kick-off.</p>
     </div>`;
-    restoreScroll();
+  }
+  // After you choose an answer the card flies away and the next one comes in.
+  function pickAnswer(id, k) {
+    draft[id] = k;
+    const card = $('#pk-card'); const pk = PICKS[pkStep];
+    fx('sfx', 'lock');
+    if (!card || !pk || pk.id !== id) { renderPicks(); return; }
+    card.querySelectorAll('.pkd-opt').forEach((b) => b.classList.toggle('on', b.getAttribute('onclick').includes(`'${k}'`)));
+    card.classList.add('picked');
+    setTimeout(() => {
+      card.classList.add('out');
+      setTimeout(() => { pkDir = 1; pkStep = Math.min(PICKS.length, pkStep + 1); renderPicks(); }, 230);
+    }, 220);
   }
   function lockPicks() {
     const missing = PICKS.filter((pk) => !pk.score && draft[pk.id] === undefined);
-    if (missing.length) { APP.toast(`Answer all questions first (${missing.length} left)`); return; }
+    if (missing.length) { APP.toast(`Answer all questions first (${missing.length} left)`); pkDir = -1; pkStep = PICKS.indexOf(missing[0]); renderPicks(); return; }
     const p = me(); const first = !p.picks;
     p.picks = { winner: draft.winner, first: draft.first, btts: draft.btts, ou: draft.ou, score: draft.score };
     if (first) L().chat.push({ sys: true, text: 'You locked in your picks' });
@@ -457,7 +575,9 @@
       <div class="lbd card" id="gm-lb"></div>
       <div class="gm-tabs">${[['feed', 'MATCH FEED'], ['chat', 'CHAT'], ['mine', 'MY POINTS']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" onclick="GAME.tab('${k}')">${l}</button>`).join('')}</div>
       <div id="gm-tab"></div>
-    </div>`;
+    </div>
+    <div class="emote-pan" id="gm-emotes">${EMOTES.map((e) => `<button onclick="GAME.emote('${e}')" aria-label="Send ${e}">${e}</button>`).join('')}</div>
+    <button class="emote-fab" onclick="GAME.emotes()" aria-label="Emotes">😀</button>`;
     update(mt(), true);
     restoreScroll();
   }
@@ -483,7 +603,7 @@
     set('gm-cap', 'cap', last ? `<span class="ev-min">${minuteLabel(last.t)}</span>${h.esc(fill(last.text))}` : 'Kick-off coming up…');
     const qh = questionHTML(t);
     const qEl = $('#gm-q');
-    if (qEl && (force || sig.q !== qh)) { sig.q = qh; qEl.innerHTML = qh; delete sig.qwho; }
+    if (qEl && (force || sig.q !== qh)) { sig.q = qh; qEl.innerHTML = qh; delete sig.qwho; delete sig.qboost; }
     const bar = $('#gm-qbar'); const q = QUESTIONS.find((x) => t >= x.open && t < x.close);
     if (bar && q) bar.style.width = `${Math.max(0, (q.close - t) / QUESTION_SECONDS) * 100}%`;
     const secs = q ? Math.ceil((q.close - t) / S.game.speed) : 0;
@@ -491,6 +611,7 @@
     if (q) {
       const mine = me().answers && me().answers[q.id];
       set('gm-qwho', 'qwho', whoHTML(q, t, mine));
+      set('gm-qboost', 'qboost', mine ? '' : boostHTML(q));
       const card = $('#gm-q .qcard'); if (card) card.classList.toggle('hurry', !mine && secs <= 3);
       // The clock ticks in the last 5 seconds, louder in the last 3.
       if (!mine && secs !== lastSec && secs > 0 && secs <= 5) { fx('sfx', secs <= 3 ? 'hurry' : 'tick'); if (secs <= 3) fx('buzz', 15); }
@@ -528,6 +649,16 @@
     });
   }
 
+  function boostHTML(q) {
+    const btn = (k) => {
+      const on = armed && armed.q === q.id && armed.k === k; const used = k === 'peek' && peeked[q.id];
+      return `<button class="bst ${k} ${on || used ? 'on' : ''}" ${!inv[k] && !on && !used ? 'disabled' : ''} onclick="GAME.boost('${q.id}','${k}')" title="${H().esc(BOOSTERS[k].desc)}">
+        <span class="bst-ic">${BOOSTERS[k].ic}</span><span class="bst-nm">${BOOSTERS[k].short}</span><i>${inv[k]}</i></button>`;
+    };
+    const tip = armed && armed.q === q.id ? BOOSTERS[armed.k].desc : 'Boosters: pick one before you answer';
+    return `<div class="bst-row">${['dd', 'shield', 'peek'].map(btn).join('')}</div><p class="bst-tip">${H().esc(tip)}</p>`;
+  }
+
   // Friends who answered the open question. Before you answer you only see that they did;
   // after you lock in you see how the lobby split.
   const seenWho = {};
@@ -539,6 +670,7 @@
       const isNew = !seen.has(p.name); seen.add(p.name);
       return `<span class="qw-av ${isNew ? 'new' : ''}" title="${H().esc(p.name)}">${PS.animal(p.animal)}${hidden ? '<i class="qw-q">?</i>' : ''}</span>`;
     };
+    if (!mine && peeked[q.id]) return `<div class="qw-peek">👁️ PEEK</div>${splitHTML(q, done, null, av)}`;
     if (!mine) {
       if (!done.length) return '';
       const names = done.map((p) => p.name);
@@ -570,10 +702,15 @@
     const plate = (txt, cls = '') => `<div class="q-plate ${cls}">${txt}</div>`;
     if (open) {
       const a = my[open.id];
+      const streak = liveRun(me(), t).streak; const nextMult = comboMult(streak);
+      const used = me().boost && me().boost[open.id];
       return `<div class="qcard open ${a ? 'answered' : ''}">${plate(`⚡ LIVE QUESTION · ${minuteLabel(open.open)}`)}
+        ${nextMult > 1 ? `<span class="q-combo">🔥 COMBO ×${nextMult}</span>` : ''}
+        ${used ? `<span class="q-used ${used}">${BOOSTERS[used].ic} ${BOOSTERS[used].name.toUpperCase()}</span>` : ''}
         <p class="q-text">${h.esc(fill(open.text))}</p>
         <div class="q-opts n${open.opts.length}">${open.opts.map(([k, label, pts]) => `<button class="q-opt ${a === k ? 'on' : ''} ${a && a !== k ? 'dim' : ''}" ${a ? 'disabled' : ''} onclick="GAME.answer('${open.id}','${k}')"><span>${h.esc(fill(label))}</span><em>+${pts}</em></button>`).join('')}</div>
         <div class="q-who" id="gm-qwho"></div>
+        <div class="q-boost" id="gm-qboost"></div>
         <div class="q-timer"><i id="gm-qbar"></i></div>
         <p class="q-foot">${a ? '🔒 Locked in. Waiting for the result…' : `<b id="gm-qsec">${QUESTION_SECONDS}</b>s left to answer`}</p></div>`;
     }
@@ -582,17 +719,20 @@
       return `<div class="qcard suspense">${plate('🥁 VAR · CHECKING THE ANSWER')}
         <p class="q-text">${h.esc(fill(revealed.text))}</p>
         <p class="q-res">${a ? `Your answer: <b>${h.esc(fill(revealed.opts.find((o) => o[0] === a)[1]))}</b>` : 'You did not answer this one.'}</p>
-        <p class="q-drum">AND THE ANSWER IS<span>...</span></p></div>`;
+        <p class="q-drum">AND THE ANSWER IS<span>...</span></p>${hostHTML('nervous')}</div>`;
     }
     if (revealed) {
-      const a = my[revealed.id]; const ok = a === revealed.answer; const pts = ok ? revealed.opts.find((o) => o[0] === a)[2] : 0;
+      const a = my[revealed.id]; const ok = a === revealed.answer;
+      const r = liveRun(me(), t).per[revealed.id] || { pts: 0 }; const pts = r.pts;
+      const extra = [r.combo > 1 ? `🔥 Combo ×${r.combo}` : '', r.dd ? (ok ? '⚡ Double Down ×2' : `⚡ Double Down ${pts}`) : '', r.saved ? '🛡️ Shield saved your combo' : '', ok && r.streak >= 2 ? `${r.streak} in a row!` : ''].filter(Boolean);
       const right = fill(revealed.opts.find((o) => o[0] === revealed.answer)[1]);
       const crew = players().filter((p) => !p.you && p.answers && p.answers[revealed.id]);
       const split = splitHTML(revealed, crew, a, (p) => `<span class="qw-av" title="${h.esc(p.name)}">${PS.animal(p.animal)}</span>`);
-      return `<div class="qcard ${ok ? 'win' : 'lose'} fresh">${plate(ok ? `CORRECT! +${pts}` : a ? 'NOT THIS TIME' : 'MISSED IT', ok ? 'green' : 'red')}
+      return `<div class="qcard ${ok ? 'win' : 'lose'} fresh">${plate(ok ? `CORRECT! +${pts}` : pts < 0 ? `WRONG · ${pts}` : a ? 'NOT THIS TIME' : 'MISSED IT', ok ? 'green' : 'red')}
         <p class="q-text">${h.esc(fill(revealed.text))}</p>
         <p class="q-res">Answer: <b>${h.esc(right)}</b>${a && !ok ? ` · you said ${h.esc(fill(revealed.opts.find((o) => o[0] === a)[1]))}` : ''}</p>
-        <div class="q-who">${split}</div>
+        ${extra.length ? `<p class="q-extra">${extra.map((x) => `<span>${h.esc(x)}</span>`).join('')}</p>` : ''}
+        <div class="q-who">${split}</div>${hostHTML(ok ? 'happy' : 'sad')}
         ${ok ? '<div class="q-coins"><i></i><i></i><i></i><i></i><i></i></div>' : ''}</div>`;
     }
     if (pending) {
@@ -601,8 +741,9 @@
         <p class="q-res">${a ? `Your answer: <b>${h.esc(fill(pending.opts.find((o) => o[0] === a)[1]))}</b>` : 'You did not answer this one.'}</p></div>`;
     }
     const st = points(me(), t);
-    return `<div class="qcard idle"><span class="q-bolt">⚡</span><div><b>Live questions pop up when big moments happen</b>
-      <small>${asked}/${QUESTIONS.length} asked · ${st.right} right · ${st.live} live pts</small></div></div>`;
+    const line = HOST_LINES[Math.floor(t / 45) % HOST_LINES.length];
+    return `<div class="qcard idle">${hostHTML('idle')}<div><b>${h.esc(line)}</b>
+      <small>${asked}/${QUESTIONS.length} asked · ${st.right} right · ${st.live} live pts${st.streak >= 2 ? ` · 🔥 ${st.streak} in a row` : ''}</small></div></div>`;
   }
 
   function leaderboardHTML(t) {
@@ -635,7 +776,7 @@
       return `<div class="lr ${x.p.you ? 'me' : ''} ${moved > 0 ? 'up' : ''}" data-n="${h.esc(x.p.name)}">
         <span class="rk r${i + 1}">${i + 1}</span>
         <span class="mini">${PS.animal(x.p.you ? PS.look().animal : x.p.animal)}</span>
-        <span class="lr-name"><b>${h.esc(x.p.you ? 'You' : x.p.name)}</b></span>
+        <span class="lr-name"><b>${h.esc(x.p.you ? 'You' : x.p.name)}${x.streak >= 2 ? `<em class="lr-fire">🔥${x.streak}</em>` : ''}</b></span>
         ${prize ? `<span class="lr-prize">${h.coinIc(12)}${h.fmt(prize)}</span>` : '<span></span>'}
         <span class="lr-pts">${x.total}${f && f.until > now() ? `<i class="gain">+${f.gain}</i>` : ''}</span>
       </div>`;
@@ -653,14 +794,16 @@
 
   function mineHTML(t) {
     const h = H(); const p = me(); const st = points(p, t);
-    const row = (label, mine, state, pts) => `<div class="mr ${state}"><span class="mr-q">${h.esc(label)}</span><span class="mr-a">${h.esc(mine)}</span><span class="mr-s">${state === 'ok' ? `+${pts}` : state === 'bad' ? '✗' : state === 'miss' ? '–' : '⏳'}</span></div>`;
+    const row = (label, mine, state, pts) => `<div class="mr ${state}"><span class="mr-q">${h.esc(label)}</span><span class="mr-a">${h.esc(mine)}</span><span class="mr-s">${state === 'ok' ? `+${pts}` : state === 'bad' ? (pts < 0 ? `${pts}` : '✗') : state === 'miss' ? '–' : '⏳'}</span></div>`;
     const picks = PICKS.map((pk) => {
       const v = p.picks[pk.id]; const lbl = pk.score ? v.replace('-', '–') : fill(pk.opts.find((o) => o[0] === v)[1]);
       return row(pk.text, lbl, t >= pk.res ? (pickCorrect(pk, v) ? 'ok' : 'bad') : 'wait', pk.pts);
     }).join('');
+    const run = liveRun(p, t).per;
     const live = QUESTIONS.filter((q) => q.open <= t).map((q) => {
-      const a = p.answers && p.answers[q.id]; const lbl = a ? fill(q.opts.find((o) => o[0] === a)[1]) : 'No answer';
-      const pts = a ? q.opts.find((o) => o[0] === a)[2] : 0;
+      const a = p.answers && p.answers[q.id]; const b = p.boost && p.boost[q.id];
+      const lbl = (a ? fill(q.opts.find((o) => o[0] === a)[1]) : 'No answer') + (b ? ` ${BOOSTERS[b].ic}` : '');
+      const pts = run[q.id] ? run[q.id].pts : 0;
       return row(fill(q.text), lbl, t < q.res ? (a ? 'wait' : t < q.close ? 'wait' : 'miss') : a === q.answer ? 'ok' : a ? 'bad' : 'miss', pts);
     }).join('');
     const left = QUESTIONS.filter((q) => q.open > t).length;
@@ -710,6 +853,7 @@
       <div class="lbd card">${st.map((x, i) => `<div class="lr ${x.p.you ? 'me' : ''}"><span class="rk r${i + 1}">${i + 1}</span><span class="mini">${PS.animal(x.p.you ? PS.look().animal : x.p.animal)}</span><span class="lr-name"><b>${h.esc(x.p.you ? 'You' : x.p.name)}</b><small>picks ${x.picks} · live ${x.live}</small></span>${i < sp.length ? `<span class="lr-prize">${h.coinIc(12)}${h.fmt(Math.floor((pot * sp[i]) / 100))}</span>` : '<span></span>'}<span class="lr-pts">${x.total}</span></div>`).join('')}</div>
       ${prize && !S.collected ? `<button class="gm-big pulse" onclick="GAME.collect()">COLLECT ${h.coinIc(22)} ${h.fmt(prize)}</button>` : ''}
       ${!prize || S.collected ? `<button class="gm-big" onclick="GAME.finish()">BACK TO MATCHES</button>` : ''}
+      <div class="ft-btns"><button class="ft-btn rematch" onclick="GAME.rematch()">🔁 REMATCH<small>Same crew · next match</small></button><button class="ft-btn share" onclick="GAME.share()">📤 SHARE<small>Brag to your friends</small></button></div>
       <p class="gm-note">This was a scripted demo match. Real matches will use live data.</p>
     </div>`;
     restoreScroll();
@@ -724,6 +868,78 @@
     APP.toast(`+${H().fmt(prize)} coins collected!`);
     renderFinal();
   }
+  // Same crew, same entry, the next match on the list.
+  function rematch() {
+    const S = L();
+    const crew = players().filter((p) => !p.you && !p.stranger).map((p) => p.name);
+    const stake = S.stake; const next = APP.nextMatch(S.matchId);
+    if (!S.collected) {
+      const st = standings(END); const myI = st.findIndex((x) => x.p.you);
+      if (myI < split(st.length).length) collect();
+    }
+    finish();
+    const code = APP.createLobby(next, stake, crew);
+    if (!code) { APP.topUp(); return; }
+    const m = APP.match(next);
+    fx('sfx', 'whistle', false);
+    APP.toast(`🔁 Rematch! ${TEAMS[m.home][0]} vs ${TEAMS[m.away][0]} · lobby #${code}`);
+  }
+
+  // A result card image to share (or save) — drawn on a canvas.
+  async function shareCard() {
+    const S = L(); const m = match(); const st = standings(END); const myI = st.findIndex((x) => x.p.you);
+    const mine = st[myI]; const sp = split(st.length);
+    const prize = myI < sp.length ? Math.floor((H().pot() * sp[myI]) / 100) : 0;
+    const s = scoreAt(END);
+    const W = 1080; const Hh = 1350;
+    const c = document.createElement('canvas'); c.width = W; c.height = Hh;
+    const g = c.getContext('2d');
+    try { await Promise.all(['Lilita One', 'Manrope'].map((f) => document.fonts.load(`60px "${f}"`))); } catch (e) { /* system fonts */ }
+    const bg = g.createLinearGradient(0, 0, 0, Hh); bg.addColorStop(0, '#15414F'); bg.addColorStop(1, '#071820');
+    g.fillStyle = bg; g.fillRect(0, 0, W, Hh);
+    g.save(); g.globalAlpha = 0.08; g.fillStyle = '#F6D58A';
+    for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(540, -60); g.lineTo(i * 180 - 40, Hh); g.lineTo(i * 180 + 50, Hh); g.closePath(); g.fill(); }
+    g.restore();
+    const text = (t, x, y, size, color, font = 'Lilita One', align = 'center') => { g.font = `${size}px "${font}", sans-serif`; g.textAlign = align; g.fillStyle = color; g.fillText(t, x, y); };
+    const outlined = (t, x, y, size, color) => { g.font = `${size}px "Lilita One", sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = size / 7; g.strokeStyle = '#1B1230'; g.strokeText(t, x, y); g.fillStyle = color; g.fillText(t, x, y); };
+    outlined('SHARKO MATCHES', 540, 130, 70, '#F6D58A');
+    text(`${LEAGUES[m.league].name.toUpperCase()} · FULL TIME`, 540, 200, 34, '#9FC3CD', 'Manrope');
+    // score plate
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.roundRect(90, 240, 900, 170, 40); g.fill();
+    text(TEAMS[m.home][0], 300, 345, 50, '#fff'); text(TEAMS[m.away][0], 780, 345, 50, '#fff');
+    outlined(`${s[0]} : ${s[1]}`, 540, 355, 96, '#FCE39A');
+    // avatar
+    const svg = (PS.animal(PS.look().animal).match(/<svg[\s\S]*<\/svg>/) || [''])[0].replace('width="100%" height="100%"', 'width="400" height="400"');
+    g.save(); g.beginPath(); g.arc(540, 640, 170, 0, Math.PI * 2); const ag = g.createLinearGradient(0, 470, 0, 810); ag.addColorStop(0, '#7FD8FF'); ag.addColorStop(1, '#2A7F96'); g.fillStyle = ag; g.fill();
+    g.lineWidth = 16; g.strokeStyle = '#F2B84B'; g.stroke(); g.clip();
+    try {
+      const img = new Image(); img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+      await img.decode(); g.drawImage(img, 540 - 175, 640 - 150, 350, 350);
+    } catch (e) { /* avatar optional */ }
+    g.restore();
+    if (myI === 0) outlined('👑', 540, 470, 90, '#F2B84B');
+    outlined(`#${myI + 1}`, 540, 950, 170, myI === 0 ? '#FCE39A' : '#fff');
+    text(`OF ${st.length} IN MY CREW`, 540, 1010, 40, '#9FC3CD', 'Lilita One');
+    text(`${mine.total} PTS  ·  ${mine.right}/${QUESTIONS.length} LIVE QUESTIONS RIGHT`, 540, 1090, 38, '#fff', 'Lilita One');
+    if (prize) { g.fillStyle = '#F2B84B'; g.beginPath(); g.roundRect(290, 1130, 500, 90, 45); g.fill(); text(`+${prize.toLocaleString('en-US')} COINS`, 540, 1192, 50, '#2B1A04'); }
+    text(`Join my crew on Sharko Matches · lobby #${S.code}`, 540, 1300, 30, '#9FC3CD', 'Manrope');
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    const file = new File([blob], 'sharko-result.png', { type: 'image/png' });
+    const url = URL.createObjectURL(blob);
+    const msg = `I finished #${myI + 1} of ${st.length} in ${TEAMS[m.home][0]} ${s[0]}–${s[1]} ${TEAMS[m.away][0]} on Sharko Matches 🦈`;
+    H().sheet('SHARE YOUR RESULT', `<img class="share-img" src="${url}" alt="Your result card">
+      <div class="sh-btns"><a class="btn stay" href="${url}" download="sharko-result.png">SAVE</a><button class="btn share-go" id="share-go">SHARE</button></div>`);
+    const go = document.getElementById('share-go');
+    if (go) go.onclick = async () => {
+      try {
+        if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], text: msg });
+        else if (navigator.share) await navigator.share({ text: msg });
+        else { await navigator.clipboard.writeText(msg); APP.toast('Result copied. Paste it to your crew!'); }
+      } catch (e) { /* the person closed the share sheet */ }
+    };
+    fx('sfx', 'open');
+  }
+
   function finish() {
     const S = L();
     if (!S.collected) {
@@ -748,7 +964,8 @@
     randomPicks,
     openPicks,
     closePicks() { view = null; LOBBY.rerender(); },
-    pick(id, k) { draft[id] = k; renderPicks(); },
+    pick: pickAnswer,
+    pkGo(i) { const n = Math.max(0, Math.min(PICKS.length, i)); if (n === pkStep) return; pkDir = n < pkStep ? -1 : 1; pkStep = n; renderPicks(); },
     step(side, d) {
       const v = draft.score.split('-').map(Number);
       v[side] = Math.max(0, Math.min(9, v[side] + d));
@@ -761,11 +978,29 @@
       if (!q || t < q.open || t >= q.close) return;
       const p = me(); p.answers = p.answers || {};
       if (p.answers[id]) return;
-      p.answers[id] = k; LOBBY.persist();
+      p.answers[id] = k;
+      if (armed && armed.q === id) { p.boost = p.boost || {}; p.boost[id] = armed.k; inv[armed.k] = Math.max(0, inv[armed.k] - 1); saveInv(); armed = null; }
+      LOBBY.persist();
       fx('sfx', 'lock'); fx('buzz', 30);
       update(t, true);
     },
     tab(k) { tab = k; render(); },
+    // Boosters: arm Double Down or Shield for this question, or use Peek right away.
+    boost(qid, k) {
+      const q = QUESTIONS.find((x) => x.id === qid); const t = mt();
+      if (!q || t < q.open || t >= q.close || (me().answers && me().answers[qid])) return;
+      if (k === 'peek') {
+        if (peeked[qid] || !inv.peek) return;
+        peeked[qid] = true; inv.peek--; saveInv(); fx('sfx', 'open');
+      } else if (armed && armed.q === qid && armed.k === k) { armed = null; fx('sfx', 'tap'); }
+      else { if (!inv[k]) { APP.toast(`No ${BOOSTERS[k].name} left. Get more in the Market.`); return; } armed = { q: qid, k }; fx('sfx', k === 'dd' ? 'rankup' : 'lock'); }
+      update(t, true);
+    },
+    boosters: () => ({ ...inv }),
+    boosterInfo: () => BOOSTERS,
+    addBooster(k, n = 1) { inv[k] = (inv[k] || 0) + n; saveInv(); },
+    emotes() { const pan = $('#gm-emotes'); if (pan) pan.classList.toggle('on'); },
+    emote(e) { sendEmote(e); const pan = $('#gm-emotes'); if (pan) pan.classList.remove('on'); },
     speed() {
       const S = L(); const t = mt();
       S.game.base = { real: now(), t }; S.game.speed = S.game.speed === 1 ? 2 : 1; LOBBY.persist();
@@ -773,6 +1008,8 @@
     },
     collect,
     finish,
+    rematch,
+    share: () => { shareCard(); },
     exit() {
       const S = L();
       if (S.phase === 'final') { finish(); return; }

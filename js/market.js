@@ -39,6 +39,16 @@
     return `<div class="mk-price">${coinIc(15)}${fmt(priceOf(k))}</div>`;
   };
 
+  // Boosters for live questions (Double Down, Shield, Peek). The game keeps the count.
+  function boostersHTML() {
+    if (!window.GAME || !GAME.boosters) return '';
+    const have = GAME.boosters(); const info = GAME.boosterInfo();
+    return `<div class="sec"><h2>BOOSTERS</h2><span class="sec-note">Use them on live questions</span></div>
+    <div class="mk-boosts">${Object.keys(info).map((k) => `<div class="mk-bst ${k}" onclick="MK.boost('${k}')">
+      <span class="mk-bst-ic">${info[k].ic}</span><b>${info[k].name}</b><small>${info[k].desc}</small>
+      <span class="mk-bst-have">You have ${have[k] || 0}</span><div class="mk-price">${coinIc(15)}${fmt(info[k].price)}</div></div>`).join('')}</div>`;
+  }
+
   function html() {
     const d = dealItem(); const di = PS.itemInfo(d);
     const tabs = { ALL: () => true, HATS: (k) => PS.itemInfo(k).slot === 'hat', EYES: (k) => PS.itemInfo(k).slot === 'eyes', EXTRAS: (k) => PS.itemInfo(k).slot === 'extra' };
@@ -65,6 +75,7 @@
       <span class="rar" style="background:${it.r}"></span><span class="mk-slot">${SLOT[it.slot]}</span>
       <div class="art">${PS.item(k)}</div><div class="nm">${it.n}</div>${tag(k)}</div>`; }).join('')}</div>
 
+    ${boostersHTML()}
     <div class="sec"><h2>TREASURE CHESTS</h2><span class="sec-note">Coins for parties &amp; gear</span></div>
     <div class="chests">${APP.packs().map((c, i) => `<div class="chest" onclick="MK.chest(${i})">${c.tag ? `<span class="chest-tag ${c.tag === 'BEST' ? 'best' : ''}">${c.tag}</span>` : ''}
       <div class="chest-art">${APP.chestArt(c.coins)}</div><b>${coinIc(14)}${fmt(c.coins)}</b><small>${c.name}</small><div class="chest-btn">${c.price}</div></div>`).join('')}</div>
@@ -115,6 +126,14 @@
     },
     wear(k) { PS.grant(k); MK.close(); render(true); APP.toast(`Wearing ${PS.itemInfo(k).n}`); },
     chest(i) { APP.buyPack(i); },
+    boost(k) {
+      const info = GAME.boosterInfo()[k];
+      if (!APP.spend(info.price)) { APP.toast(`You need ${fmt(info.price - APP.balance())} more coins. Top up in the Treasure Chests below.`); return; }
+      if (window.STATS) STATS.add('coinsSpent', info.price);
+      GAME.addBooster(k); render(true);
+      if (window.FX) FX.burst(`.mk-bst.${k} .mk-bst-ic`);
+      APP.toast(`${info.ic} +1 ${info.name}`);
+    },
     wardrobe() { APP.go('profile'); PS.openWardrobe(); },
   };
 

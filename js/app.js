@@ -349,6 +349,15 @@
     if (window.LOBBY && LOBBY.isActive()) { toast(`You're already in lobby #${LOBBY.code()}. Leave it first.`); go('matches'); return true; }
     return false;
   };
+  // Pays the entry and opens the waiting room. Used by Create Lobby and by Rematch.
+  const createLobby = (m, stake, crew) => {
+    if (state.balance < stake) { toast('Not enough coins. Top up to create this lobby.'); return null; }
+    state.balance -= stake; save(); renderBalance(); closeSheet(); if (window.FX) FX.sfx('buy');
+    const code = LOBBY.create({ matchId: m.id, stake, invited: [...crew] });
+    if (window.STATS) { STATS.add('hosted'); STATS.add('matches'); STATS.add('invites', crew.length); if (stake >= 1000) STATS.add('highRoller'); }
+    go('matches');
+    return code;
+  };
   const openLobby = (m) => {
     if (alreadyInLobby()) return;
     const friends = window.PS && PS.friends ? PS.friends().slice(0, 8) : CREW.map((n) => ({ name: n, online: true, animal: 'shark' }));
@@ -380,12 +389,8 @@
           else if (lobby.crew.size >= MAX_INVITES) { toast('The lobby has 6 seats. Remove someone first.'); return; }
           else lobby.crew.add(c);
         } else if ('create' in b.dataset) {
-          if (state.balance < lobby.stake) { toast('Not enough coins. Top up to create this lobby.'); return; }
-          state.balance -= lobby.stake; save(); renderBalance(); closeSheet(); if (window.FX) FX.sfx('buy');
-          const code = LOBBY.create({ matchId: m.id, stake: lobby.stake, invited: [...lobby.crew] });
-          if (window.STATS) { STATS.add('hosted'); STATS.add('matches'); STATS.add('invites', lobby.crew.size); if (lobby.stake >= 1000) STATS.add('highRoller'); }
-          go('matches');
-          toast(`Lobby #${code} created · waiting for your crew`);
+          const code = createLobby(m, lobby.stake, [...lobby.crew]);
+          if (code) toast(`Lobby #${code} created · waiting for your crew`);
           return;
         }
         render(body);
@@ -487,6 +492,9 @@
     topUp: () => openTopUp(),
     chestArt, packs: () => COIN_PACKS, buyPack, joinCode: openJoinCode,
     match: (id) => MATCHES[id],
+    createLobby: (matchId, stake, crew) => createLobby(MATCHES[matchId], stake, crew),
+    // The next match in the list (for a rematch with the same crew).
+    nextMatch: (id) => (MATCHES[id + 1] || MATCHES[0]).id,
     whenLabel: (m) => upcomingLabel(m.offset, m.time),
     kickoff(m) { const d = new Date(); d.setDate(d.getDate() + m.offset); const [h, mi] = m.time.split(':'); d.setHours(+h, +mi, 0, 0); return d; },
   };

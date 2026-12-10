@@ -45,6 +45,13 @@ What works in the demo:
 3. **Live match**: scoreboard, pitch with the ball, match feed, live leaderboard, chat and "my points". At 8 big moments (corner, penalty, VAR, free kick…) a live question opens for 15 seconds. If you are on another screen, a notification banner pops up and takes you to the question.
 4. **Full time**: podium, the pot is split 60/30/10 (or winner takes all with fewer than 3 players), COLLECT adds your prize and a 1st place counts as a win in your stats.
 
+**Extras during the match**
+- **Combo:** right answers in a row multiply the next right answer (2nd in a row ×1.5, 3rd and on ×2). A 🔥 next to a name shows a streak.
+- **Boosters** (pick one before you answer a live question): ⚡ Double Down (×2 if right, lose the points if wrong), 🛡️ Shield (a wrong answer won't break your combo), 👁️ Peek (see how your crew answered first). You start with 2 of each; more in the Market.
+- **Emotes:** the 😀 button on the live screen sends a reaction that floats up; friends react to goals and results too.
+- **Picks** are one card at a time with a summary before you lock in.
+- **Full time:** REMATCH opens a lobby for the next match with the same crew and entry; SHARE makes a result card image to send.
+
 The match script (events, live questions, answers and points) is at the top of `js/game.js`.
 
 ## Files
