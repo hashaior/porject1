@@ -173,9 +173,15 @@
   transform-origin: 15% 100%; scale: .4; opacity: 0; pointer-events: none; transition: scale .22s cubic-bezier(.2, .9, .3, 1.4), opacity .15s;
 }
 #screen-lobby .emote-pan.on { scale: 1; opacity: 1; pointer-events: auto; }
-#screen-lobby .emote-pan button { width: 48px; height: 48px; border-radius: 14px; font-size: 28px; background: rgba(255, 255, 255, .06) !important; }
+#screen-lobby .emote-pan { grid-template-columns: repeat(4, 62px); }
+#screen-lobby .emote-pan button { width: 62px; height: 48px; padding: 0; border-radius: 12px; background: none !important; transition: scale .12s; }
+#screen-lobby .emote-pan button:active { scale: .9; }
+#screen-lobby .emote-pan img, #screen-lobby .emote-fab img { width: 100%; height: 100%; display: block; object-fit: contain; filter: drop-shadow(0 3px 0 #1B1230); }
+#screen-lobby .emote-fab { overflow: hidden; padding: 0; }
+#screen-lobby .emote-fab img { object-fit: cover; object-position: 50% 30%; transform: scale(1.5); filter: none; }
 .fx-emote { position: absolute; z-index: 85; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .fx-emote .fe-emoji { font-size: 50px; line-height: 1; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .5)); }
+.fx-emote .fe-emoji img { width: 104px; height: auto; display: block; filter: drop-shadow(0 4px 0 #1B1230) drop-shadow(0 8px 10px rgba(0, 0, 0, .45)); }
 .fx-emote .fe-who { display: flex; align-items: center; gap: 4px; padding: 2px 8px 2px 2px; border-radius: 12px; background: rgba(10, 31, 42, .92); border: 1.5px solid rgba(246, 213, 138, .6); font: 11px 'Lilita One', sans-serif; letter-spacing: .04em; color: #fff; white-space: nowrap; }
 .fx-emote.mine .fe-who { border-color: #8BEB6E; }
 .fx-emote .fe-av { width: 20px; height: 20px; display: block; }

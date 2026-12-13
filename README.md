@@ -48,7 +48,7 @@ What works in the demo:
 **Extras during the match**
 - **Combo:** right answers in a row multiply the next right answer (2nd in a row ×1.5, 3rd and on ×2). A 🔥 next to a name shows a streak.
 - **Boosters** (pick one before you answer a live question): ⚡ Double Down (×2 if right, lose the points if wrong), 🛡️ Shield (a wrong answer won't break your combo), 👁️ Peek (see how your crew answered first). You start with 2 of each; more in the Market.
-- **Emotes:** the 😀 button on the live screen sends a reaction that floats up; friends react to goals and results too.
+- **Emotes:** the Sharko button on the live screen opens 7 illustrated Sharko emotes (`assets/img/emotes/`); the one you send floats up, and friends react to goals and results too.
 - **Picks** are one card at a time with a summary before you lock in.
 - **Full time:** REMATCH opens a lobby for the next match with the same crew and entry; SHARE makes a result card image to send.
 

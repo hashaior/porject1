@@ -286,10 +286,11 @@
     }
   }
   // An emote that floats up the screen with the sender's avatar (Clash Royale style).
-  function floatEmote(emoji, avatarHTML, name, mine) {
+  // emoteHTML: an emote picture (<img>) or a plain emoji.
+  function floatEmote(emoteHTML, avatarHTML, name, mine) {
     const el = document.createElement('div');
     el.className = `fx-emote ${mine ? 'mine' : ''}`;
-    el.innerHTML = `<span class="fe-emoji">${emoji}</span><span class="fe-who"><span class="fe-av">${avatarHTML}</span>${name.replace(/[<>&]/g, '')}</span>`;
+    el.innerHTML = `<span class="fe-emoji">${emoteHTML}</span><span class="fe-who"><span class="fe-av">${avatarHTML}</span>${name.replace(/[<>&]/g, '')}</span>`;
     const x = mine ? 60 + Math.random() * 40 : 190 + Math.random() * 140; // yours rise from the emote button (left)
     el.style.left = `${x}px`; el.style.top = '640px';
     phone().appendChild(el);

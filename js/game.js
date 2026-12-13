@@ -271,7 +271,7 @@
       else celebrate();
       const crew = players().filter((p) => !p.you);
       crew.slice(0, 2).forEach((p, i) => setTimeout(() => H().say(p, pickOne(GOAL_LINES)), 900 + i * 1500));
-      if (onLiveScreen()) crew.slice(0, 3).forEach((p, i) => setTimeout(() => { showEmote(pickOne(['🔥', '😱', '⚽', '👏', '😭']), p); fx('sfx', 'pop'); }, 700 + i * 500));
+      if (onLiveScreen()) crew.slice(0, 3).forEach((p, i) => setTimeout(() => { showEmote(pickOne(['shock', 'laugh', 'gg', 'cry', 'angry']), p); fx('sfx', 'pop'); }, 700 + i * 500));
     }
     if (e.t === END && !onLiveScreen()) { /* the final push is sent when the phase changes */ }
   }
@@ -318,11 +318,21 @@
   /* =====================================================================
      EMOTES: quick reactions that float up on everyone's screen
      ===================================================================== */
-  const EMOTES = ['😂', '🔥', '😱', '😭', '👏', '🦈'];
+  // Illustrated Sharko emotes (assets/img/emotes/<id>.webp).
+  const EMOTES = [
+    { id: 'laugh', label: 'Ha ha!' }, { id: 'gg', label: 'GG' }, { id: 'easy', label: 'Easy' }, { id: 'shock', label: 'What?!' },
+    { id: 'angry', label: 'Grrr!' }, { id: 'cry', label: 'Nooo!' }, { id: 'sob', label: 'Why?!' },
+  ];
+  const HAPPY = ['laugh', 'gg', 'easy'];
+  const SAD = ['cry', 'sob', 'angry', 'shock'];
+  const emoteImg = (id) => {
+    const e = EMOTES.find((x) => x.id === id) || EMOTES[0];
+    return `<img src="assets/img/emotes/${e.id}.webp" alt="${e.label}" draggable="false">`;
+  };
   let lastEmote = 0;
-  function showEmote(e, p) {
+  function showEmote(id, p) {
     const you = !p || p.you;
-    fx('floatEmote', e, PS.animal(you ? PS.look().animal : p.animal), you ? 'You' : p.name, you);
+    fx('floatEmote', emoteImg(id), PS.animal(you ? PS.look().animal : p.animal), you ? 'You' : p.name, you);
   }
   function sendEmote(e) {
     if (now() - lastEmote < 900) return; // a short cooldown so it stays fun
@@ -331,7 +341,7 @@
     fx('sfx', 'pop');
     // Sometimes a friend answers your emote.
     const crew = players().filter((p) => !p.you);
-    if (crew.length && Math.random() < 0.55) setTimeout(() => { if (onLiveScreen()) { showEmote(pickOne(['😂', '🔥', '👏', '😎', '🦈', e]), pickOne(crew)); fx('sfx', 'pop'); } }, 900 + Math.random() * 1200);
+    if (crew.length && Math.random() < 0.55) setTimeout(() => { if (onLiveScreen()) { showEmote(pickOne([...HAPPY, 'shock', e]), pickOne(crew)); fx('sfx', 'pop'); } }, 900 + Math.random() * 1200);
   }
   // Friends react after a result: happy if they were right, sad if not.
   function friendsReact(q) {
@@ -339,7 +349,7 @@
     const crew = players().filter((p) => !p.you && p.answers && p.answers[q.id]);
     crew.filter(() => Math.random() < 0.45).slice(0, 2).forEach((p, i) => setTimeout(() => {
       if (!onLiveScreen()) return;
-      showEmote(p.answers[q.id] === q.answer ? pickOne(['😎', '🔥', '👏', '💰']) : pickOne(['😭', '😱', '🤦', '😤']), p);
+      showEmote(p.answers[q.id] === q.answer ? pickOne(HAPPY) : pickOne(SAD), p);
       fx('sfx', 'pop');
     }, 600 + i * 900));
   }
@@ -576,8 +586,8 @@
       <div class="gm-tabs">${[['feed', 'MATCH FEED'], ['chat', 'CHAT'], ['mine', 'MY POINTS']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" onclick="GAME.tab('${k}')">${l}</button>`).join('')}</div>
       <div id="gm-tab"></div>
     </div>
-    <div class="emote-pan" id="gm-emotes">${EMOTES.map((e) => `<button onclick="GAME.emote('${e}')" aria-label="Send ${e}">${e}</button>`).join('')}</div>
-    <button class="emote-fab" onclick="GAME.emotes()" aria-label="Emotes">😀</button>`;
+    <div class="emote-pan" id="gm-emotes">${EMOTES.map((e) => `<button onclick="GAME.emote('${e.id}')" aria-label="Send ${e.label}">${emoteImg(e.id)}</button>`).join('')}</div>
+    <button class="emote-fab" onclick="GAME.emotes()" aria-label="Emotes">${emoteImg('laugh')}</button>`;
     update(mt(), true);
     restoreScroll();
   }
