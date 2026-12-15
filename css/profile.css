@@ -1,8 +1,8 @@
 /* Profile screen: taken as-is from profile-screen_1.html, scoped to this screen. */
 #screen-profile{--gold1:#FCE39A;--gold2:#E3A33C;--goldTxt:#2B1A04;--goldLip:#9A5F10;--green1:#8BEB6E;--green2:#2FA84A;--greenLip:#1C6B2C;--greenLine:#0F4A1C;--teal1:#7CC7BD;--teal2:#2F6E6A;--tealLine:#123A3C;--ink:#1B1230;--txt:#E6EEF1;--mut:#A9BCC4;--dim:#7F95A0;--glass:rgba(6,19,26,.72);--line:rgba(255,255,255,.10)}
 #screen-profile *{box-sizing:border-box;margin:0;padding:0}
-#screen-profile{background:linear-gradient(180deg,#0F3440 0%,#0B2330 45%,#071520 100%);font-family:Manrope,system-ui,sans-serif;color:var(--txt)}
-#screen-profile .rays{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#screen-profile{background:#1B120B url("../assets/img/bg/cabin.svg") center top/cover no-repeat;font-family:Manrope,system-ui,sans-serif;color:var(--txt)}
+#screen-profile .rays{display:none} /* the captain's cabin background has its own lamp light */
 #screen-profile .rays i{position:absolute;top:-40px;height:560px;background:linear-gradient(180deg,rgba(191,245,240,.11),rgba(191,245,240,0));transform-origin:top}
 #screen-profile .rays .glow{position:absolute;left:-60px;top:-140px;width:520px;height:360px;border-radius:50%;background:radial-gradient(closest-side,rgba(47,163,168,.38),rgba(47,163,168,0))}
 #screen-profile .scroll{position:absolute;inset:0;overflow-y:auto;padding-bottom:110px;scrollbar-width:none}
