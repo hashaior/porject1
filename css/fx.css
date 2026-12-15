@@ -256,3 +256,8 @@
 @media (prefers-reduced-motion: reduce) {
   #screen-lobby .host, #screen-lobby .q-combo, #screen-lobby .pkd-card.in { animation: none; }
 }
+
+/* ---------- Club crests (real badges) ---------- */
+.crest.img, .ed-team i.img { background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible; }
+.crest.img img, .ed-team i.img img { width: 100%; height: 100%; object-fit: contain; display: block;
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, .85)) drop-shadow(0 3px 4px rgba(0, 0, 0, .45)); }

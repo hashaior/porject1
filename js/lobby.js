@@ -148,7 +148,7 @@
   }
 
   /* ---------- pieces ---------- */
-  const crest = (abbr, size) => { const [, c, t] = TEAMS[abbr]; return `<span class="crest" style="--c:${c};--t:${t};--s:${size}px">${abbr}</span>`; };
+  const crest = (abbr, size) => { const [, c, t] = TEAMS[abbr]; const img = crestImg(abbr); return `<span class="crest${img ? ' img' : ''}" style="--c:${c};--t:${t};--s:${size}px">${img || abbr}</span>`; };
   function countdown() {
     const m = APP.match(L.matchId);
     let s = Math.max(0, Math.floor((APP.kickoff(m) - now()) / 1000));

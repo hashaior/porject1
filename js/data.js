@@ -46,6 +46,10 @@ const TEAMS = {
   RBL: ['Leipzig', '#f4f4f4', '#dd0741', 'Red Bull Arena, Leipzig'],
 };
 
+// Club crests (assets/img/crests/<abbr>.webp, from Wikipedia). A team without one keeps its coloured circle.
+const CRESTS = new Set(['ARS', 'ATM', 'AVL', 'BAR', 'BHA', 'CHE', 'CRY', 'EVE', 'HBS', 'HHA', 'HTA', 'INT', 'JUV', 'LIV', 'MCI', 'MHA', 'MIL', 'MUN', 'NEW', 'RMA', 'RSO', 'SEV', 'TOT', 'VIL', 'WHU']);
+const crestImg = (abbr) => (CRESTS.has(abbr) ? `<img src="assets/img/crests/${abbr}.webp" alt="" draggable="false">` : '');
+
 // The first three cards are exactly the ones in the design.
 // 'sat' / 'sun' mean the coming Saturday / Sunday.
 const FEATURED = [

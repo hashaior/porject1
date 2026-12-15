@@ -223,7 +223,8 @@
   // ---------- Shared card pieces ----------
   const crest = (abbr) => {
     const [, color, text] = TEAMS[abbr];
-    return `<span class="crest" style="--c:${color};--t:${text}">${abbr}</span>`;
+    const img = crestImg(abbr);
+    return `<span class="crest${img ? ' img' : ''}" style="--c:${color};--t:${text}">${img || abbr}</span>`;
   };
   const team = (abbr) => `<div class="team">${crest(abbr)}<span>${esc(TEAMS[abbr][0])}</span></div>`;
   const leagueTag = (key) => `<span class="league" style="--dot:${LEAGUES[key].color}">${esc(LEAGUES[key].name)}</span>`;

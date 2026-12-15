@@ -357,7 +357,7 @@
     ${field('phone', 'Phone', 'phone', `<input id="ed-phone" type="tel" value="${escA(d.phone)}" autocomplete="tel" placeholder="+972 50-000-0000">`)}
     ${field('birthday', 'Birthday', 'cake', `<input id="ed-birthday" type="date" value="${escA(d.birthday)}">`)}
     <div class="ef" id="ef-country"><label>Country</label><div class="ed-chips">${COUNTRIES.map((c) => `<button type="button" class="ed-chip ${d.country === c ? 'on' : ''}" onclick="PS.editSet('country','${c}')">${c}</button>`).join('')}</div></div>
-    <div class="ef" id="ef-team"><label>Favorite team</label><div class="ed-teams">${FAV_TEAM_KEYS.map((k) => `<button type="button" class="ed-team ${d.team === k ? 'on' : ''}" onclick="PS.editSet('team','${k}')"><i style="background:${TEAMS[k][1]};color:${TEAMS[k][2]}">${k}</i><span>${escA(TEAMS[k][0])}</span></button>`).join('')}</div></div>
+    <div class="ef" id="ef-team"><label>Favorite team</label><div class="ed-teams">${FAV_TEAM_KEYS.map((k) => `<button type="button" class="ed-team ${d.team === k ? 'on' : ''}" onclick="PS.editSet('team','${k}')">${crestImg(k) ? `<i class="img">${crestImg(k)}</i>` : `<i style="background:${TEAMS[k][1]};color:${TEAMS[k][2]}">${k}</i>`}<span>${escA(TEAMS[k][0])}</span></button>`).join('')}</div></div>
   </div>
   <div class="bigbtn" style="margin:18px 16px 0" onclick="PS.saveEdit()">${I(P.check, '#2B1A04', 22, 3.2)} SAVE CHANGES</div>
   </div>`;

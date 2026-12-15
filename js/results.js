@@ -19,7 +19,7 @@
     RMA: ['Real Madrid', '#FFFFFF', '#C9CED6'], BAR: ['Barcelona', '#C23B6A', '#27407E'], MTA: ['Maccabi TA', '#FFD84D', '#D9A514'], HBS: ["H. Be'er Sheva", '#E24A4A', '#8E1B1B'],
     INT: ['Inter', '#3E6FD8', '#16275E'], JUV: ['Juventus', '#5A5A5A', '#151515'], ATM: ['Atlético', '#E24A4A', '#27407E'], SEV: ['Sevilla', '#F2F2F2', '#C9303A'],
   };
-  const crest = (k, cls = '') => { const [, a, b] = T[k]; const dark = ['RMA', 'MTA', 'SEV'].includes(k); return `<div class="crest ${cls}" style="background:linear-gradient(180deg,${a},${b});color:${dark ? '#1B2B5A' : '#fff'}">${k}</div>`; };
+  const crest = (k, cls = '') => { const [, a, b] = T[k]; const dark = ['RMA', 'MTA', 'SEV'].includes(k); const img = crestImg(k); if (img) return `<div class="crest img ${cls}">${img}</div>`; return `<div class="crest ${cls}" style="background:linear-gradient(180deg,${a},${b});color:${dark ? '#1B2B5A' : '#fff'}">${k}</div>`; };
   const GROUPS = [
     { key: 'PL', lg: 'Premier League', c: 'England', dot: '#9B7BFF', date: 'Tue 29.09', m: [['LIV', 'MCI', 2, 1, '21:00', true], ['ARS', 'CHE', 0, 0, '18:30']] },
     { key: 'LL', lg: 'La Liga', c: 'Spain', dot: '#FF7A45', date: 'Mon 28.09', m: [['RMA', 'BAR', 3, 1, '22:00'], ['ATM', 'SEV', 1, 2, '19:30']] },
