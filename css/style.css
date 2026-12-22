@@ -319,20 +319,20 @@ i[data-icon] svg { width: 100%; height: 100%; }
 
 /* ---------- Bottom nav (identical on every screen, measured from the designs) ---------- */
 .tabbar {
-  position: absolute; z-index: 10; top: 765px; left: 11px; width: 368px; height: 66px;
-  display: grid; grid-template-columns: repeat(5, 70px); justify-content: center; align-items: center;
-  border-radius: 22px; background: rgba(12, 27, 34, 0.96); border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+  position: absolute; z-index: 10; top: 762px; left: 0; right: 0; height: 82px; padding: 8px 6px 20px;
+  display: grid; grid-template-columns: repeat(5, 1fr); align-items: start;
+  background: rgba(6, 15, 11, 0.97); border-top: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 -10px 24px rgba(0, 0, 0, 0.35);
 }
 .tabbar button {
-  justify-self: center; width: 59px; height: 43px; border-radius: 14px; display: grid; place-items: center;
-  color: #9db0b8; transition: background 0.2s, color 0.2s;
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding-top: 4px;
+  color: #6F8A7C; transition: color 0.2s, transform 0.15s;
 }
-.tabbar button i[data-icon] { width: 24px; height: 24px; }
-.tabbar button.is-active {
-  background: linear-gradient(180deg, var(--gold-1), var(--gold-2) 55%, var(--gold-3)); color: var(--gold-ink);
-  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.55), inset 0 -3px 0 rgba(150, 80, 10, 0.45), 0 4px 14px rgba(245, 194, 85, 0.3);
-}
+.tabbar button i[data-icon] { width: 25px; height: 25px; }
+.tabbar button span { font: 800 10.5px/1 Manrope, sans-serif; letter-spacing: 0.9px; text-transform: uppercase; }
+.tabbar button.is-active { color: #C6F24A; }
+.tabbar button.is-active i[data-icon] { filter: drop-shadow(0 0 8px rgba(198, 242, 74, 0.45)); }
+.tabbar button:active { transform: scale(0.94); }
 
 /* ---------- Notifications popover (design style) ---------- */
 .popover {
