@@ -1,5 +1,5 @@
 // Home screen: your level and XP, balance, the daily spin, tonight's big match and a big
-// "Pick your winner" button. Captain Sharko stands on the right.
+// "Play now" button that opens the Matches screen. Captain Sharko stands on the right.
 (() => {
   'use strict';
   const $ = (s) => document.querySelector(s);
@@ -54,11 +54,6 @@
   /* ---------- wire up ---------- */
   function init() {
     $('#screen-home .hm-shark-slot') || $('#screen-home').insertAdjacentHTML('afterbegin', `<div class="hm-shark-slot">${SHARK}</div>`);
-    $('#hm-match').onclick = () => (window.LOBBY && LOBBY.isActive() ? APP.go('matches') : APP.openLobby(bigMatch().id));
-    $('#hm-cta').onclick = () => {
-      if (window.LOBBY && LOBBY.isActive()) { APP.go('matches'); return; }
-      APP.openLobby(bigMatch().id);
-    };
     $('#wheel-btn').onclick = () => window.WHEEL && WHEEL.open();
     // The wheel marks the button .ready when a free spin is waiting.
     new MutationObserver(renderSpin).observe($('#wheel-btn'), { attributes: true, attributeFilter: ['class'] });
