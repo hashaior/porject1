@@ -548,6 +548,9 @@
   let seenRank = null;
   const flashes = {}; // player name -> {pts, until}
   const screen = () => document.getElementById('screen-lobby');
+  // The live match keeps its original teal-and-gold look; the rest of the lobby is green.
+  const markLive = () => { const el = screen(); if (el) el.classList.toggle('classic', !!el.querySelector('.stadium-lights')); };
+  if (screen()) new MutationObserver(markLive).observe(screen(), { childList: true });
   const sig = {};
   // Re-rendering replaces the page, so keep the scroll position (otherwise every tap jumps to the top).
   let keepScroll = 0;

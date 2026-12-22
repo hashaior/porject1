@@ -1,0 +1,36 @@
+/* ---------- Green look for Market, Matches, Results and the lobby / live match ----------
+   Same pitch-green and lime as the new Home. The Profile keeps its own cabin look. */
+:is(#screen-market, #screen-matches, #screen-results, #screen-lobby, .app-sheet, .filter-panel, .popover, #sheet-root) {
+  --gold-1: #E4FF8A; --gold-2: #C6F24A; --gold-3: #8FC21F; --gold-edge: #5E8A12; --gold-ink: #0B1A12; --gold-text: #C6F24A;
+  --gold-soft: rgba(198, 242, 74, .12); --bg: #0B1E14; --bg-top: #1E4A30; --surface-2: #123222; --field: #08170F;
+  --glass: rgba(5, 16, 10, .78); --goldTxt: #0B1A12; --tealLine: #1A3A28;
+}
+:is(#screen-market, #screen-matches, #screen-results, #screen-lobby) {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .022) 0 44px, rgba(0, 0, 0, .05) 44px 88px),
+    radial-gradient(120% 60% at 70% 20%, #1F4A33 0%, #143523 45%, #0A1D14 100%) !important;
+}
+:is(#screen-market, #screen-lobby) .rays { display: none; }
+.btn-gold { box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.6), inset 0 -3px 0 rgba(95, 130, 20, 0.5), 0 4px 10px rgba(0, 0, 0, 0.35); }
+#screen-profile .btn-gold { box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.6), inset 0 -3px 0 rgba(150, 80, 10, 0.45), 0 4px 10px rgba(0, 0, 0, 0.35); }
+
+/* Titles: big italic type like "READY, CAPTAIN?" instead of wooden signs */
+:is(#screen-market, #screen-results, #screen-lobby) .woodsign { background: none; border: 0; box-shadow: none; padding: 4px 0; }
+:is(#screen-market, #screen-results, #screen-lobby) .woodsign::before, :is(#screen-market, #screen-results, #screen-lobby) .woodsign::after { display: none; }
+:is(#screen-market, #screen-results, #screen-lobby) .woodsign b {
+  background: none; -webkit-text-stroke: 0; color: #fff; filter: none; -webkit-text-fill-color: currentColor;
+  font: italic 800 38px/1 Manrope, sans-serif; letter-spacing: -1.2px; text-transform: uppercase; text-shadow: 0 3px 0 rgba(0, 0, 0, .35);
+}
+#screen-matches .page-title { background: none; -webkit-text-fill-color: currentColor; color: #fff; filter: none;
+  font: italic 800 38px/1.05 Manrope, sans-serif; letter-spacing: -1.2px; text-shadow: 0 3px 0 rgba(0, 0, 0, .35); }
+#screen-matches .page-sub, :is(#screen-market, #screen-results) .sub { color: #9DB5A6; }
+#screen-results .title h1 { background: none; -webkit-text-fill-color: currentColor; -webkit-text-stroke: 0; color: #fff; filter: none;
+  font: italic 800 38px/1.05 Manrope, sans-serif; letter-spacing: -1.2px; text-shadow: 0 3px 0 rgba(0, 0, 0, .35); }
+#screen-results .title p { color: #9DB5A6; }
+
+/* Sheet title plates: dark green with a lime edge instead of wood */
+.ds-plate { background: linear-gradient(180deg, #1E4A30, #0E2A1B); border: 2px solid #C6F24A; box-shadow: 0 4px 0 rgba(0, 0, 0, .45);
+  font: italic 800 17px/1.2 Manrope, sans-serif; letter-spacing: .6px; text-transform: uppercase; color: #fff; text-shadow: none; }
+.ds-plate::before, .ds-plate::after { display: none; }
+/* Pick answers: dark green buttons, lime when chosen */
+#screen-lobby .pkd-opt { background: linear-gradient(180deg, #2C6A43, #184A2C) !important; text-shadow: 0 2px 0 rgba(0, 0, 0, .35); box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .3); }
