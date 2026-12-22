@@ -406,7 +406,7 @@
     const play = home.querySelector('.play-btn');
     if (play) {
       const label = [...play.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
-      const want = html ? 'My match' : 'Play now';
+      const want = html ? 'My match' : (play.dataset.idle || 'Play now');
       if (label && label.textContent.trim() !== want) label.textContent = want;
     }
     if (!html) { if (el) el.remove(); homeSig = ''; return; }

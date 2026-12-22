@@ -54,7 +54,8 @@
   /* ---------- Home button ---------- */
   function addButton() {
     const home = document.getElementById('screen-home');
-    if (!home || document.getElementById('wheel-btn')) return;
+    if (!home) return;
+    if (document.getElementById('wheel-btn')) { refreshButton(); return; }
     home.insertAdjacentHTML('beforeend', `<button class="wheel-btn" id="wheel-btn" aria-label="Lucky wheel, one free spin a day">
       <span class="wb-wheel">${wheelSVG(true)}<span class="wb-hub"></span></span><span class="wb-label">SPIN</span><span class="wb-dot" id="wheel-dot">1</span></button>`);
     document.getElementById('wheel-btn').onclick = open;

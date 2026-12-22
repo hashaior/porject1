@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="css/auth.css">
 <link rel="stylesheet" href="css/fx.css">
 <link rel="stylesheet" href="css/levels.css">
+<link rel="stylesheet" href="css/home.css">
 </head>
 <body>
 <div class="phone" id="phone">
@@ -25,23 +26,24 @@
 
   <!-- HOME -->
   <section class="screen screen-home is-active" id="screen-home" data-screen="home">
-    <img class="home-bg" src="assets/img/home-bg.jpg" alt="">
-    <div class="balance" data-balance></div>
-    <button class="bell" id="bell-btn" aria-label="Notifications">
-      <i data-icon="bell"></i><span class="badge" id="bell-badge">3</span>
-    </button>
-    <div class="bubble" id="guide-bubble" aria-live="polite">
-      <div class="swap-wrap"><strong id="guide-title"></strong><p id="guide-text"></p></div>
-      <svg class="bubble-tail" viewBox="0 0 46 24" aria-hidden="true"><path d="M14 0 L6 20 L30 18 L44 0 Z" fill="#fdf6e6"/><path d="M14 1.5 L6 20 L30 18 L43 1.5" fill="none" stroke="#1d1a2e" stroke-width="3" stroke-linejoin="round"/></svg>
+    <div class="hm-bg" aria-hidden="true"><i class="hm-circle"></i><i class="hm-line"></i><i class="hm-glow"></i></div>
+    <div class="hm-top">
+      <button class="hm-me" data-go="profile" aria-label="Your profile">
+        <span class="hm-av" id="hm-av"></span>
+        <span class="hm-who"><b id="hm-name"></b><span class="hm-xp"><i id="hm-xp-fill"></i></span><small id="hm-xp-txt"></small></span>
+      </button>
+      <div class="hm-coins"><span class="hm-coin"></span><b data-bal-num></b><button class="hm-plus" data-action="topup" aria-label="Top up">+</button></div>
+      <button class="bell hm-bell" id="bell-btn" aria-label="Notifications">
+        <i data-icon="bell"></i><span class="badge" id="bell-badge">3</span>
+      </button>
     </div>
-    <button class="carousel-arrow left" id="guide-prev" aria-label="Previous tip"><i data-icon="chev-left"></i></button>
-    <button class="carousel-arrow right" id="guide-next" aria-label="Next tip"><i data-icon="chev-right"></i></button>
-    <div class="guide-badge"><span>Your guide</span><b>Sharko</b></div>
-    <button class="btn-gold play-btn" data-go="matches">
-      <i data-icon="swords"></i>Play now
-      <span class="live-pill"><span class="live-dot"></span>LIVE</span>
+    <div class="hm-live"><i></i><span id="hm-live-txt">LIVE TONIGHT</span></div>
+    <button class="hm-spin" id="wheel-btn" aria-label="Lucky wheel, one free spin a day">
+      <span class="hm-spin-ic"></span><span class="hm-spin-t"><b>DAILY SPIN</b><small id="hm-spin-sub">1 FREE</small></span><span class="wb-dot" id="wheel-dot">1</span>
     </button>
-    <div class="dots" id="guide-dots"></div>
+    <h1 class="hm-title">Who<br>wins<br><em>tonight?</em></h1>
+    <button class="hm-match" id="hm-match" type="button"></button>
+    <button class="hm-cta play-btn" id="hm-cta" data-idle="Pick your winner">Pick your winner<span class="hm-arrow">→</span></button>
   </section>
 
   <!-- MARKET (rendered by js/market.js) -->
@@ -113,6 +115,7 @@
 <script src="js/wheel.js"></script>
 <script src="js/lobby.js"></script>
 <script src="js/game.js"></script>
+<script src="js/home.js"></script>
 <script src="js/auth.js"></script>
 </body>
 </html>

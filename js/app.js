@@ -172,7 +172,7 @@
   const renderGuide = (animate = true) => {
     const [rawTitle, text] = GUIDE_LINES[guideIdx];
     const title = rawTitle.replace('CaptainOr', state.name);
-    const bubble = $('#guide-bubble');
+    const bubble = $('#guide-bubble'); if (!bubble) return;
     const apply = () => {
       $('#guide-title').textContent = title;
       $('#guide-text').textContent = text;
@@ -193,6 +193,7 @@
     }, 6000);
   };
   const initGuide = () => {
+    if (!$('#guide-dots')) return;
     $('#guide-dots').innerHTML = GUIDE_LINES.map((_, i) => `<button aria-label="Tip ${i + 1}" data-dot="${i}"></button>`).join('');
     $('#guide-dots').addEventListener('click', (e) => {
       const d = e.target.closest('[data-dot]');
@@ -494,6 +495,8 @@
     topUp: () => openTopUp(),
     chestArt, packs: () => COIN_PACKS, buyPack, joinCode: openJoinCode,
     match: (id) => MATCHES[id],
+    matches: () => MATCHES,
+    openLobby: (id) => openLobby(MATCHES[id]),
     createLobby: (matchId, stake, crew) => createLobby(MATCHES[matchId], stake, crew),
     // The next match in the list (for a rematch with the same crew).
     nextMatch: (id) => (MATCHES[id + 1] || MATCHES[0]).id,
