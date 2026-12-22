@@ -37,7 +37,7 @@
   function animal(key, size = '100%') {
     const a = ANIMALS[key];
     return `<div style="width:${size};height:${size};border-radius:50%;overflow:hidden;position:relative;background:linear-gradient(180deg,${a.bg[0]},${a.bg[1]});box-shadow:inset 0 -6px 0 rgba(0,0,0,.25),inset 0 4px 0 rgba(255,255,255,.35)">
-   <div style="position:absolute;left:-2%;right:-2%;top:12%;bottom:-14%">${svgWrap(a.defs, a.body)}</div></div>`;
+   <img src="assets/img/avatars/${key}.webp" alt="${a.name}" draggable="false" style="position:absolute;left:4%;top:9%;width:92%;height:92%;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))"></div>`;
   }
   /* items (from the Market) */
   const IO = 'stroke="#1B1230" stroke-width="2.5" stroke-linejoin="round"';
