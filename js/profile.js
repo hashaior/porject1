@@ -98,7 +98,7 @@
   /* shared chrome */
   const status = () => `<div class="status"><span>9:41</span><svg width="68" height="12" viewBox="0 0 68 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="6" width="3" height="6" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/><path d="M25 4.5a9 9 0 0 1 12 0M27.5 7a5.5 5.5 0 0 1 7 0" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="31" cy="10" r="1.4" fill="#fff"/><rect x="42.5" y=".5" width="22" height="11" rx="3" stroke="#fff" stroke-opacity=".5" fill="none"/><rect x="44.5" y="2.5" width="16" height="7" rx="1.6" fill="#fff"/></svg></div>`;
   const rays = () => `<div class="rays"><div class="glow"></div><i style="left:40px;width:60px;transform:rotate(18deg)"></i><i style="left:160px;width:40px;transform:rotate(12deg)"></i><i style="left:270px;width:70px;transform:rotate(8deg)"></i></div>`;
-  const balance = () => `<div class="bal"><div class="coin"><svg width="16" height="16" viewBox="0 0 24 24"><path d="m12 2 3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z" fill="#FFF4C9" stroke="#A86E17" stroke-width="1.6"/></svg></div><div><small>Balance</small><b data-bal-num>${window.APP ? APP.fmtBalance() : '1,250'}</b></div><div class="btn-gold topup" data-action="topup">+ Top up</div></div>`;
+  const balance = () => `<div class="bal"><div class="coin"><svg width="16" height="16" viewBox="0 0 24 24"><path d="m12 2 3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z" fill="#FFF4C9" stroke="#A86E17" stroke-width="1.6"/></svg></div><div><small>Balance</small><b data-bal-num>${window.APP ? APP.fmtBalance() : '1,250'}</b></div><div class="btn-gold topup" data-action="topup">+ Top up</div>${window.LEVELS ? LEVELS.chip() : ''}</div>`;
   const pedestal = (w = 220) => `<svg class="pedestal" width="${w}" height="${w * 0.5}" viewBox="0 0 112 56"><defs><linearGradient id="pf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5DA7A0"/><stop offset="1" stop-color="#2B5F62"/></linearGradient><linearGradient id="pt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A6E3D8"/><stop offset="1" stop-color="#6DB5AB"/></linearGradient></defs><ellipse cx="56" cy="52" rx="52" ry="4" fill="#000" fill-opacity=".35"/><path d="M10 16h92v26a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8z" fill="url(#pf)" stroke="#123A3C" stroke-width="2.5"/><path d="M14 30h84" stroke="#1E4E4C" stroke-width="2"/><ellipse cx="56" cy="16" rx="50" ry="11" fill="url(#pt)" stroke="#123A3C" stroke-width="2.5"/><ellipse cx="56" cy="13" rx="38" ry="5" fill="#fff" fill-opacity=".3"/><path d="M4 54c-2-8 0-14 3-18m0 0c-2-3-3-6-1-9m1 9c2-3 5-4 8-4" stroke="#FF6FA0" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M108 54c2-7 1-12-2-15m0 0c2-2 3-5 2-8m-2 8c-2-2-5-3-8-2" stroke="#FF9A3C" stroke-width="3" stroke-linecap="round" fill="none"/></svg>`;
 
   /* worn items overlay on the character (positions relative to a 100x100 avatar box) */
@@ -173,6 +173,7 @@
     </div>
     <div class="name"><h1>${userName()}</h1><div class="pencil" onclick="PS.openEdit('name')" aria-label="Edit name">${I(P.pencil, '#F6D58A', 16, 2.4)}</div></div>
     <div class="handle">@${handle()} <span style="opacity:.4">•</span> <span class="flag">${STATE.details.country === 'Israel' ? israelFlag() : '🌍'} ${escA(STATE.details.country)}</span> <span style="opacity:.4">•</span> ${a.kind} crew</div>
+    ${window.LEVELS ? `<div class="pf-xp" data-action="levels">${LEVELS.bar()}</div>` : ''}
   </div>
 
 
@@ -468,7 +469,7 @@
     claim(id) {
       const x = STATS.achievements(achCtx()).find((a) => a.id === id);
       if (!x || !x.done || x.claimed) return;
-      STATS.claim(id); APP.addCoins(x.reward);
+      STATS.claim(id); APP.addCoins(x.reward); if (window.LEVELS) LEVELS.add(50);
       toast(`+${x.reward} coins for ${x.name}!`);
     },
     // Called when you open the Profile tab so stats are always current.

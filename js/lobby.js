@@ -18,7 +18,7 @@
   const coinIc = (s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#F2B84B" stroke="#1B1230" stroke-width="2"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#B8741F" stroke-width="1.6"/><path d="m12 8 1.2 2.5 2.7.4-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.4z" fill="#FFF4C9"/></svg>`;
   const status = `<div class="status"><span>9:41</span><svg width="68" height="12" viewBox="0 0 68 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="6" width="3" height="6" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/><path d="M25 4.5a9 9 0 0 1 12 0M27.5 7a5.5 5.5 0 0 1 7 0" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="31" cy="10" r="1.4" fill="#fff"/><rect x="42.5" y=".5" width="22" height="11" rx="3" stroke="#fff" stroke-opacity=".5" fill="none"/><rect x="44.5" y="2.5" width="16" height="7" rx="1.6" fill="#fff"/></svg></div>`;
   const rays = `<div class="rays"><div class="glow"></div><i style="left:40px;width:60px;transform:rotate(18deg)"></i><i style="left:160px;width:40px;transform:rotate(12deg)"></i><i style="left:270px;width:70px;transform:rotate(8deg)"></i></div>`;
-  const balance = () => `<div class="bal"><div class="coin"><svg width="16" height="16" viewBox="0 0 24 24"><path d="m12 2 3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z" fill="#FFF4C9" stroke="#A86E17" stroke-width="1.6"/></svg></div><div><small>Balance</small><b data-bal-num>${APP.fmtBalance()}</b></div><div class="btn-gold topup" data-action="topup">+ Top up</div></div>`;
+  const balance = () => `<div class="bal"><div class="coin"><svg width="16" height="16" viewBox="0 0 24 24"><path d="m12 2 3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z" fill="#FFF4C9" stroke="#A86E17" stroke-width="1.6"/></svg></div><div><small>Balance</small><b data-bal-num>${APP.fmtBalance()}</b></div><div class="btn-gold topup" data-action="topup">+ Top up</div>${window.LEVELS ? LEVELS.chip() : ''}</div>`;
   const chest = `<svg viewBox="0 0 84 84" width="100%" height="100%"><defs><linearGradient id="lbcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B57443"/><stop offset="1" stop-color="#6E3D1D"/></linearGradient><linearGradient id="lbcl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C98552"/><stop offset="1" stop-color="#8E5129"/></linearGradient></defs>
     <circle cx="42" cy="22" r="9" fill="#FFE59A" stroke="#1B1230" stroke-width="2.2"/><circle cx="30" cy="28" r="8" fill="#F2B84B" stroke="#1B1230" stroke-width="2.2"/><circle cx="54" cy="28" r="8" fill="#F2B84B" stroke="#1B1230" stroke-width="2.2"/>
     <path d="M10 44h64v24a7 7 0 0 1-7 7H17a7 7 0 0 1-7-7z" fill="url(#lbcb)" stroke="#1B1230" stroke-width="2.6" stroke-linejoin="round"/>
@@ -51,7 +51,7 @@
   function create({ matchId, stake, invited, type = 'Private' }) {
     const friends = PS.friends();
     const t = now();
-    const players = [{ name: APP.userName(), you: true, host: true, status: 'joined', animal: PS.look().animal, at: t }];
+    const players = [{ name: APP.userName(), you: true, host: true, status: 'joined', animal: PS.look().animal, level: window.LEVELS ? LEVELS.level() : 1, at: t }];
     invited.slice(0, SEATS - 1).forEach((name) => {
       const f = friends.find((x) => x.name === name) || { name, animal: 'shark', online: true };
       const declines = !f.online && Math.random() < 0.35;
@@ -81,7 +81,7 @@
     const info = (n) => friends.find((f) => f.name === n) || { name: n, animal: 'shark', online: true };
     const t = now();
     const players = def.players.map((n, i) => ({ name: n, animal: info(n).animal, level: info(n).level, host: i === 0, status: 'joined', at: t, picksDue: t + rand(2500, 9000) }));
-    players.push({ name: APP.userName(), you: true, status: 'joined', animal: PS.look().animal, at: t });
+    players.push({ name: APP.userName(), you: true, status: 'joined', animal: PS.look().animal, level: window.LEVELS ? LEVELS.level() : 1, at: t });
     def.joining.forEach((n) => players.push({ name: n, animal: info(n).animal, level: info(n).level, status: 'invited', outcome: 'joined', due: t + rand(4000, 12000) }));
     if (window.GAME) GAME.reset();
     L = {

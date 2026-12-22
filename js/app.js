@@ -69,7 +69,7 @@
     $$('[data-balance]').forEach((el) => {
       el.innerHTML = `<span class="coin">${icon('star')}</span>
         <span class="balance-text"><small>Balance</small><b data-bal-num>${fmt(state.balance)}</b></span>
-        <button class="btn-gold topup" data-action="topup">+ Top up</button>`;
+        <button class="btn-gold topup" data-action="topup">+ Top up</button>${window.LEVELS ? LEVELS.chip() : ''}`;
     });
     $$('[data-bal-num]').forEach((el) => { el.textContent = fmt(state.balance); });
     paintIcons();
@@ -356,6 +356,7 @@
     state.balance -= stake; save(); renderBalance(); closeSheet(); if (window.FX) FX.sfx('buy');
     const code = LOBBY.create({ matchId: m.id, stake, invited: [...crew] });
     if (window.STATS) { STATS.add('hosted'); STATS.add('matches'); STATS.add('invites', crew.length); if (stake >= 1000) STATS.add('highRoller'); }
+    if (window.LEVELS) setTimeout(() => LEVELS.add(25, '.lvl-chip'), 600);
     go('matches');
     return code;
   };

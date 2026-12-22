@@ -841,6 +841,12 @@
     const myI = st.findIndex((x) => x.p.you); const mine = st[myI];
     const prize = myI < sp.length ? Math.floor((pot * sp[myI]) / 100) : 0;
     const s = scoreAt(END);
+    let xpFresh = false;
+    if (window.LEVELS && !S.xp) {
+      const x = LEVELS.matchXP(mine.right, myI, n); const from = LEVELS.info().total;
+      S.xp = { from, to: from + x.total, parts: x.parts, total: x.total }; LOBBY.persist(); xpFresh = true;
+    }
+    const xpCard = S.xp ? `<div class="ft-xp card"><div class="ft-xp-head"><b>+${S.xp.total} XP</b><span>${S.xp.parts.map((p) => `${h.esc(p[0])} <i>+${p[1]}</i>`).join(' · ')}</span></div>${LEVELS.bar(LEVELS.info(xpFresh ? S.xp.from : S.xp.to))}</div>` : '';
     const podium = [1, 0, 2].filter((i) => st[i]).map((i) => {
       const x = st[i]; const pz = i < sp.length ? Math.floor((pot * sp[i]) / 100) : 0;
       return `<div class="pd pd${i + 1} ${x.p.you ? 'me' : ''}">
@@ -858,6 +864,7 @@
         <small>YOU FINISHED</small><b>#${myI + 1} <span>of ${n}</span></b>
         <p>${prize ? `You won <strong>${h.fmt(prize)} coins</strong> from the ${h.fmt(pot)} pot!` : 'No prize this time. Better luck next match!'}</p>
       </div>
+      ${xpCard}
       <div class="mine card"><div class="mine-sum"><div><small>PICKS</small><b>${mine.picks}</b></div><div><small>LIVE</small><b>${mine.live}</b></div><div><small>RIGHT ANSWERS</small><b>${mine.right}/${QUESTIONS.length}</b></div><div><small>TOTAL</small><b class="gold">${mine.total}</b></div></div></div>
       <div class="sec"><h2>FINAL TABLE</h2><span class="sec-note">${h.coinIc(13)} ${h.fmt(pot)} pot</span></div>
       <div class="lbd card">${st.map((x, i) => `<div class="lr ${x.p.you ? 'me' : ''}"><span class="rk r${i + 1}">${i + 1}</span><span class="mini">${PS.animal(x.p.you ? PS.look().animal : x.p.animal)}</span><span class="lr-name"><b>${h.esc(x.p.you ? 'You' : x.p.name)}</b><small>picks ${x.picks} · live ${x.live}</small></span>${i < sp.length ? `<span class="lr-prize">${h.coinIc(12)}${h.fmt(Math.floor((pot * sp[i]) / 100))}</span>` : '<span></span>'}<span class="lr-pts">${x.total}</span></div>`).join('')}</div>
@@ -867,6 +874,10 @@
       <p class="gm-note">This was a scripted demo match. Real matches will use live data.</p>
     </div>`;
     restoreScroll();
+    if (xpFresh) setTimeout(() => {
+      LEVELS.animateBar('#screen-lobby .ft-xp', S.xp.from, S.xp.to);
+      LEVELS.add(S.xp.total, '#screen-lobby .ft-xp-head b');
+    }, 900);
   }
   function collect() {
     const S = L(); if (S.collected) return;
@@ -919,12 +930,12 @@
     text(TEAMS[m.home][0], 300, 345, 50, '#fff'); text(TEAMS[m.away][0], 780, 345, 50, '#fff');
     outlined(`${s[0]} : ${s[1]}`, 540, 355, 96, '#FCE39A');
     // avatar
-    const svg = (PS.animal(PS.look().animal).match(/<svg[\s\S]*<\/svg>/) || [''])[0].replace('width="100%" height="100%"', 'width="400" height="400"');
+    const avSrc = (PS.animal(PS.look().animal).match(/<img src="([^"]+)"/) || [])[1];
     g.save(); g.beginPath(); g.arc(540, 640, 170, 0, Math.PI * 2); const ag = g.createLinearGradient(0, 470, 0, 810); ag.addColorStop(0, '#7FD8FF'); ag.addColorStop(1, '#2A7F96'); g.fillStyle = ag; g.fill();
     g.lineWidth = 16; g.strokeStyle = '#F2B84B'; g.stroke(); g.clip();
     try {
-      const img = new Image(); img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-      await img.decode(); g.drawImage(img, 540 - 175, 640 - 150, 350, 350);
+      const img = new Image(); img.src = avSrc;
+      await img.decode(); g.drawImage(img, 540 - 160, 640 - 150, 320, 320);
     } catch (e) { /* avatar optional */ }
     g.restore();
     if (myI === 0) outlined('👑', 540, 470, 90, '#F2B84B');
@@ -1017,6 +1028,7 @@
       const b = $('#gm-speed'); if (b) b.textContent = `${S.game.speed}× SPEED`;
     },
     collect,
+    giveBoosters(n = 1) { Object.keys(inv).forEach((k) => { inv[k] = (inv[k] || 0) + n; }); saveInv(); },
     finish,
     rematch,
     share: () => { shareCard(); },

@@ -134,6 +134,7 @@
     spinning = false;
     memory = { last: today() }; saveSpin(memory);
     if (window.STATS) { STATS.add('spins'); STATS.max('wheelBest', SLICES[i].coins); }
+    if (window.LEVELS) setTimeout(() => LEVELS.add(15, '#wm-wheel'), 1800);
     refreshButton();
     document.getElementById('wm-wheel').classList.remove('spinning');
     document.getElementById('wm-foot').innerHTML = footer();

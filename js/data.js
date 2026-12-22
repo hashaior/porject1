@@ -47,7 +47,7 @@ const TEAMS = {
 };
 
 // Club crests (assets/img/crests/<abbr>.webp, from Wikipedia). A team without one keeps its coloured circle.
-const CRESTS = new Set(['ARS', 'ATM', 'AVL', 'BAR', 'BHA', 'CHE', 'CRY', 'EVE', 'HBS', 'HHA', 'HTA', 'INT', 'JUV', 'LIV', 'MCI', 'MHA', 'MIL', 'MUN', 'NEW', 'RMA', 'RSO', 'SEV', 'TOT', 'VIL', 'WHU']);
+const CRESTS = new Set(['ARS', 'ATM', 'AVL', 'B04', 'BAR', 'BEI', 'BHA', 'BVB', 'CHE', 'CRY', 'EVE', 'FCB', 'HBS', 'HHA', 'HTA', 'INT', 'JUV', 'LIV', 'MCI', 'MHA', 'MIL', 'MTA', 'MUN', 'NAP', 'NEW', 'RBL', 'RMA', 'ROM', 'RSO', 'SEV', 'TOT', 'VIL', 'WHU']);
 const crestImg = (abbr) => (CRESTS.has(abbr) ? `<img src="assets/img/crests/${abbr}.webp" alt="" draggable="false">` : '');
 
 // The first three cards are exactly the ones in the design.
