@@ -50,7 +50,7 @@ What works in the demo:
 - **Boosters** (pick one before you answer a live question): ⚡ Double Down (×2 if right, lose the points if wrong), 🛡️ Shield (a wrong answer won't break your combo), 👁️ Peek (see how your crew answered first). You start with 2 of each; more in the Market.
 - **Emotes:** the Sharko button on the live screen opens 7 illustrated Sharko emotes (`assets/img/emotes/`); the one you send floats up, and friends react to goals and results too.
 - **Home:** a pitch-green Home with your avatar, level and XP, the balance, the daily spin, a READY, CAPTAIN? headline, tonight's big match with a live countdown and a big PLAY NOW button that opens Matches. Captain Sharko (`assets/img/home-shark.webp`) is cut from the Home design. While you are in a lobby the match card shows your lobby and the button becomes MY MATCH.
-- **Levels:** you earn XP for each match (more for right answers and the podium), hosting a lobby, the Lucky Wheel and achievements. The level badge next to the balance opens the Level Road; each new level pays coins, every 5th level adds boosters, and new ranks (Sailor, Bosun, First Mate, Captain, Admiral) get a LEVEL UP! celebration.
+- **Levels:** you earn XP for each match (more for right answers and the podium), hosting a lobby, the Lucky Wheel and achievements. Your level shows on Home and Profile; each new level pays coins, every 5th level adds boosters, and new ranks (Sailor, Bosun, First Mate, Captain, Admiral) get a LEVEL UP! celebration.
 - **Club crests** for all 33 teams are in `assets/img/crests/` (official logos taken from Wikipedia for the demo; they need a licence, or replacing, before launch).
 - **Picks** are one card at a time with a summary before you lock in.
 - **Full time:** REMATCH opens a lobby for the next match with the same crew and entry; SHARE makes a result card image to send.
@@ -62,6 +62,8 @@ The match script (events, live questions, answers and points) is at the top of `
 - `index.html` – the screens
 - `css/style.css` – styles for Home, Market, Matches and shared parts
 - `css/results.css`, `css/profile.css` – the styles from `results-screen.html` and `profile-screen_1.html`, scoped to their screens
+- `js/validate.js` – every input rule (name, email, password, birthday, phone, chat, lobby code). Test it with `node --test`. These checks run in the browser, so a real backend must enforce the same rules again
+- `assets/img/items/` – the Wardrobe items: 3D models built and rendered with Blender by `tools/cosmetics/build.py` (how to run it is at the top of the file). `ART` in `js/profile.js` holds each picture's position from the `anchors.json` it writes, and `FACE` holds where the eyes, head and neck are on each avatar
 - `js/data.js` – the demo data (teams, matches, results, items)
 - `js/app.js` – the app logic
 - `js/stats.js` – your stats and the 12 achievements (they update from lobbies, the wheel, the Market and chat)

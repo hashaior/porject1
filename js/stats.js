@@ -11,6 +11,9 @@
 
   let S = { ...BASE, claimed: ['first_win', 'party_host', 'streak5'], seen: ['first_win', 'party_host', 'streak5'] };
   try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* defaults */ }
+  // Ignore damaged saved numbers.
+  Object.keys(BASE).forEach((k) => { S[k] = VALID.int(S[k], 0, 1e9, BASE[k]); });
+  ['claimed', 'seen'].forEach((k) => { S[k] = Array.isArray(S[k]) ? S[k].filter((x) => typeof x === 'string') : []; });
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } };
   const listeners = [];
   const changed = () => { save(); listeners.forEach((fn) => fn()); };

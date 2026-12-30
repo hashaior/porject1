@@ -42,8 +42,12 @@
   const state = { balance: 1250, owned: [], notifSeen: false, name: 'CaptainOr' };
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
-    if (saved) Object.assign(state, saved);
+    if (saved && typeof saved === 'object') Object.assign(state, saved);
   } catch (e) { /* storage unavailable: use defaults */ }
+  // What was saved in the browser can be edited or damaged, so check it before using it.
+  state.balance = VALID.int(state.balance, 0, 1e9, 1250);
+  state.name = VALID.displayName(state.name, 'CaptainOr');
+  state.notifSeen = !!state.notifSeen;
   const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ } };
 
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -69,7 +73,7 @@
     $$('[data-balance]').forEach((el) => {
       el.innerHTML = `<span class="coin">${icon('star')}</span>
         <span class="balance-text"><small>Balance</small><b data-bal-num>${fmt(state.balance)}</b></span>
-        <button class="btn-gold topup" data-action="topup">+ Top up</button>${window.LEVELS ? LEVELS.chip() : ''}`;
+        <button class="btn-gold topup" data-action="topup">+ Top up</button>`;
     });
     $$('[data-bal-num]').forEach((el) => { el.textContent = fmt(state.balance); });
     paintIcons();
@@ -318,7 +322,7 @@
 
   const initMatches = () => {
     $('#join-code-btn').addEventListener('click', () => openJoinCode());
-    $('#search-input').addEventListener('input', (e) => { query = e.target.value.trim().toLowerCase(); renderMatches(); });
+    $('#search-input').addEventListener('input', (e) => { query = VALID.search(e.target.value); renderMatches(); });
     $('#filter-btn').addEventListener('click', () => ($('#filter-panel').hidden ? openFilters() : closeFilters(false)));
     $('#filter-scrim').addEventListener('click', () => closeFilters(false));
     $('#filter-apply').addEventListener('click', () => closeFilters(true));
@@ -353,11 +357,13 @@
   };
   // Pays the entry and opens the waiting room. Used by Create Lobby and by Rematch.
   const createLobby = (m, stake, crew) => {
+    if (!m || !STAKES.includes(stake)) { toast('Pick a match and an entry first.'); return null; }
+    crew = [...new Set(crew)].slice(0, 5); // 6 seats: you + 5 friends
     if (state.balance < stake) { toast('Not enough coins. Top up to create this lobby.'); return null; }
     state.balance -= stake; save(); renderBalance(); closeSheet(); if (window.FX) FX.sfx('buy');
-    const code = LOBBY.create({ matchId: m.id, stake, invited: [...crew] });
+    const code = LOBBY.create({ matchId: m.id, stake, invited: crew });
     if (window.STATS) { STATS.add('hosted'); STATS.add('matches'); STATS.add('invites', crew.length); if (stake >= 1000) STATS.add('highRoller'); }
-    if (window.LEVELS) setTimeout(() => LEVELS.add(25, '.lvl-chip'), 600);
+    if (window.LEVELS) setTimeout(() => LEVELS.add(25), 600);
     go('matches');
     return code;
   };
@@ -402,26 +408,31 @@
   };
 
   // ---------- Join a friend's lobby with a code ----------
+  // 5 wrong codes in a minute, then wait: stops guessing other people's codes.
+  const codeTries = VALID.limiter(5, 60000);
   const openJoinCode = (prefill = '') => {
     if (alreadyInLobby()) return;
     openSheet('JOIN A LOBBY', `
       <p class="ds-sub">Enter the code your friend sent you.</p>
       <form class="ds-codeform" id="join-form" novalidate>
-        <input id="join-code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" value="${esc(prefill)}" aria-label="Lobby code">
-        <p class="ds-err" id="join-err"></p>
+        <input id="join-code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" value="${esc(VALID.codeText(prefill))}" aria-label="Lobby code" aria-describedby="join-err">
+        <p class="ds-err" id="join-err" role="alert"></p>
         <button class="ds-big" type="submit">${icon('key')} FIND LOBBY</button>
       </form>
       <p class="ds-note">Codes come with an invite in your notifications (the bell on Home).</p>`, (body) => {
       paintIcons(body);
       const inp = body.querySelector('#join-code');
-      inp.oninput = () => { inp.value = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); body.querySelector('#join-err').textContent = ''; };
+      inp.oninput = () => { inp.value = VALID.codeText(inp.value); inp.removeAttribute('aria-invalid'); body.querySelector('#join-err').textContent = ''; };
       setTimeout(() => inp.focus(), 50);
       body.querySelector('#join-form').onsubmit = (e) => {
         e.preventDefault();
-        const code = inp.value.trim().toUpperCase();
-        const err = body.querySelector('#join-err');
-        if (code.length !== 4) { err.textContent = 'Lobby codes have 4 characters.'; return; }
-        if (!FRIEND_LOBBIES[code]) { err.textContent = `No lobby found with code #${code}. Check the code and try again.`; return; }
+        const { value: code, error } = VALID.code(inp.value);
+        const fail = (msg) => { body.querySelector('#join-err').textContent = msg; inp.setAttribute('aria-invalid', 'true'); inp.focus(); };
+        if (error) { fail(error); return; }
+        const wait = codeTries.wait();
+        if (wait) { fail(`Too many wrong codes. Wait ${Math.ceil(wait / 1000)} seconds.`); return; }
+        if (!Object.hasOwn(FRIEND_LOBBIES, code)) { codeTries(); fail(`No lobby found with code #${code}. Check the code and try again.`); return; }
+        codeTries.reset();
         previewLobby(code);
       };
     });
@@ -487,11 +498,11 @@
   window.APP = {
     toast, go, refreshBalance: renderBalance, fmtBalance: () => fmt(state.balance),
     userName: () => state.name,
-    setUser(name) { state.name = name; save(); renderGuide(false); if (window.PS) PS.openProfile(); },
+    setUser(name) { state.name = VALID.displayName(name); save(); renderGuide(false); if (window.PS) PS.openProfile(); },
     // `from` (element or selector) is where the coins fly from; default: where you last tapped.
-    addCoins(n, from) { if (window.FX && n > 0) FX.coinsFrom(from, n); state.balance += n; save(); renderBalance(); },
+    addCoins(n, from) { if (!Number.isSafeInteger(n)) return; if (window.FX && n > 0) FX.coinsFrom(from, n); state.balance += n; save(); renderBalance(); },
     balance: () => state.balance,
-    spend(n) { if (state.balance < n) return false; state.balance -= n; save(); renderBalance(); if (window.FX) FX.sfx('buy'); return true; },
+    spend(n) { if (!Number.isSafeInteger(n) || n < 0 || state.balance < n) return false; state.balance -= n; save(); renderBalance(); if (window.FX) FX.sfx('buy'); return true; },
     topUp: () => openTopUp(),
     chestArt, packs: () => COIN_PACKS, buyPack, joinCode: openJoinCode,
     match: (id) => MATCHES[id],

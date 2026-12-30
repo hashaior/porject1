@@ -18,7 +18,7 @@
   const coinIc = (s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#F2B84B" stroke="#1B1230" stroke-width="2"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#B8741F" stroke-width="1.6"/><path d="m12 8 1.2 2.5 2.7.4-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.4z" fill="#FFF4C9"/></svg>`;
   const status = `<div class="status"><span>9:41</span><svg width="68" height="12" viewBox="0 0 68 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="6" width="3" height="6" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/><path d="M25 4.5a9 9 0 0 1 12 0M27.5 7a5.5 5.5 0 0 1 7 0" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="31" cy="10" r="1.4" fill="#fff"/><rect x="42.5" y=".5" width="22" height="11" rx="3" stroke="#fff" stroke-opacity=".5" fill="none"/><rect x="44.5" y="2.5" width="16" height="7" rx="1.6" fill="#fff"/></svg></div>`;
   const rays = `<div class="rays"><div class="glow"></div><i style="left:40px;width:60px;transform:rotate(18deg)"></i><i style="left:160px;width:40px;transform:rotate(12deg)"></i><i style="left:270px;width:70px;transform:rotate(8deg)"></i></div>`;
-  const balance = () => `<div class="bal"><div class="coin"><svg width="16" height="16" viewBox="0 0 24 24"><path d="m12 2 3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z" fill="#FFF4C9" stroke="#A86E17" stroke-width="1.6"/></svg></div><div><small>Balance</small><b data-bal-num>${APP.fmtBalance()}</b></div><div class="btn-gold topup" data-action="topup">+ Top up</div>${window.LEVELS ? LEVELS.chip() : ''}</div>`;
+  const balance = () => `<div class="bal"><div class="coin"><svg width="16" height="16" viewBox="0 0 24 24"><path d="m12 2 3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z" fill="#FFF4C9" stroke="#A86E17" stroke-width="1.6"/></svg></div><div><small>Balance</small><b data-bal-num>${APP.fmtBalance()}</b></div><div class="btn-gold topup" data-action="topup">+ Top up</div></div>`;
   const chest = `<svg viewBox="0 0 84 84" width="100%" height="100%"><defs><linearGradient id="lbcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B57443"/><stop offset="1" stop-color="#6E3D1D"/></linearGradient><linearGradient id="lbcl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C98552"/><stop offset="1" stop-color="#8E5129"/></linearGradient></defs>
     <circle cx="42" cy="22" r="9" fill="#FFE59A" stroke="#1B1230" stroke-width="2.2"/><circle cx="30" cy="28" r="8" fill="#F2B84B" stroke="#1B1230" stroke-width="2.2"/><circle cx="54" cy="28" r="8" fill="#F2B84B" stroke="#1B1230" stroke-width="2.2"/>
     <path d="M10 44h64v24a7 7 0 0 1-7 7H17a7 7 0 0 1-7-7z" fill="url(#lbcb)" stroke="#1B1230" stroke-width="2.6" stroke-linejoin="round"/>
@@ -39,7 +39,11 @@
   const KEY = 'sharko.lobby.v1';
   let L = null;
   try { L = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { L = null; }
-  if (L && !APP.match(L.matchId)) L = null;
+  // A damaged saved lobby is dropped instead of breaking the screen.
+  const isPlayer = (p) => p && typeof p === 'object' && typeof p.name === 'string' && !!PS.animalInfo(p.animal) && ['joined', 'invited', 'declined'].includes(p.status);
+  if (L && !(typeof L === 'object' && APP.match(L.matchId) && /^[A-Z0-9]{4}$/.test(L.code) && VALID.int(L.stake, 1, 1e6, 0)
+    && Array.isArray(L.players) && L.players.length && L.players.length <= SEATS && L.players.every(isPlayer) && L.players.some((p) => p.you) && Array.isArray(L.chat))) L = null;
+  if (L) L.chat = L.chat.filter((m) => m && typeof m.text === 'string' && (m.sys || m.you || PS.animalInfo(m.animal))).slice(-200);
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch (e) { /* ignore */ } };
   const rand = (a, b) => a + Math.random() * (b - a);
   const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -137,14 +141,20 @@
       save(); drawChat();
     }, rand(700, 1400));
   }
-  function send(text) {
-    text = text.trim();
-    if (!text || !L) return;
-    L.chat.push({ from: me().name, you: true, text: text.slice(0, 140) });
+  // Returns false when the message was not sent, so the text stays in the box.
+  const chatLimit = VALID.limiter(5, 10000);
+  function send(input) {
+    if (!L) return false;
+    const { value: text, error } = VALID.chat(input);
+    if (error) { if (text) toast(error); return false; }
+    const wait = chatLimit();
+    if (wait) { toast(`Easy, captain! Wait ${Math.ceil(wait / 1000)} seconds.`); return false; }
+    L.chat.push({ from: me().name, you: true, text });
     if (window.STATS) STATS.add('chats');
     save(); drawChat();
     const others = joined().filter((p) => !p.you);
     if (others.length && Math.random() < 0.85) setTimeout(() => say(pickOne(others), pickOne(REPLY_LINES)), rand(900, 1800));
+    return true;
   }
 
   /* ---------- pieces ---------- */
@@ -171,7 +181,7 @@
       if (!p) { seats.push(`<button class="seat empty" onclick="LOBBY.invite()"><div class="port"><div class="glass water"><span class="bub b1"></span><span class="bub b2"></span><span class="bub b3"></span>${I(P.plus, '#F6D58A', 26, 3)}</div>${bolts}</div><b>Empty seat</b><span class="tag invite">INVITE</span></button>`); continue; }
       const tag = p.status === 'joined' ? (p.host ? '<span class="tag host">HOST</span>' : p.you ? '<span class="tag you">YOU</span>' : '<span class="tag ready">✓ READY</span>')
         : p.status === 'invited' ? '<span class="tag joining">JOINING<i>.</i><i>.</i><i>.</i></span>' : '<span class="tag declined">DECLINED</span>';
-      seats.push(`<div class="seat ${p.status} ${p.justJoined ? 'pop' : ''}" ${p.status === 'joined' && !p.you ? `onclick="LOBBY.wave('${esc(p.name)}')"` : ''}>
+      seats.push(`<div class="seat ${p.status} ${p.justJoined ? 'pop' : ''}" ${p.status === 'joined' && !p.you ? `data-n="${esc(p.name)}" onclick="LOBBY.wave(this.dataset.n)"` : ''}>
         <div class="port">${avatar(p)}${bolts}${p.host ? '<span class="crown"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M3 18 2 7l5 4 5-7 5 7 5-4-1 11z" fill="#F2B84B" stroke="#1B1230" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="14" r="1.8" fill="#E5484D"/></svg></span>' : ''}${p.status === 'invited' ? '<span class="sonar"></span>' : ''}</div>
         <b>${esc(p.you ? 'You' : p.name)}</b>${tag}</div>`);
       p.justJoined = false;
@@ -252,7 +262,7 @@
 
       <button class="leave" onclick="LOBBY.leave()">${I(P.door, '#FF8A8E', 18, 2.4)} Leave lobby</button>
     </div>`;
-    $('#lb-form').onsubmit = (e) => { e.preventDefault(); const inp = $('#lb-input'); send(inp.value); inp.value = ''; };
+    $('#lb-form').onsubmit = (e) => { e.preventDefault(); const inp = $('#lb-input'); if (send(inp.value)) inp.value = ''; };
     rendered = true;
     drawHead(); scrollChat();
   }

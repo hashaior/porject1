@@ -8,14 +8,6 @@
   const g = (id, a, b) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
   const eye = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" ${O}/><circle cx="${x + 1}" cy="${y + 1}" r="${r * 0.5}" fill="#1B1230"/><circle cx="${x - r * 0.1}" cy="${y - r * 0.18}" r="${r * 0.2}" fill="#fff"/>`;
   const cheeks = (y, x1 = 28, x2 = 72) => `<ellipse cx="${x1}" cy="${y}" rx="5" ry="3" fill="#FF6FA0" fill-opacity=".55"/><ellipse cx="${x2}" cy="${y}" rx="5" ry="3" fill="#FF6FA0" fill-opacity=".55"/>`;
-  let uid = 0;
-  function svgWrap(defs, body, vb = '0 0 100 100') {
-    // unique gradient ids per instance
-    const k = 'u' + (uid++);
-    const d = defs.replace(/id="(\w+)"/g, `id="$1${k}"`);
-    const b = body.replace(/url\(#(\w+)\)/g, `url(#$1${k})`);
-    return `<svg viewBox="${vb}" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs>${d}</defs>${b}</svg>`;
-  }
   let spikes = ''; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; const p = (r, da) => `${(50 + r * Math.cos(a + da)).toFixed(1)} ${(54 + r * Math.sin(a + da)).toFixed(1)}`; spikes += `<path d="M${p(34, -0.12)}L${p(46, 0)}L${p(34, 0.12)}Z" fill="#F2B83B" ${O}/>`; }
   const ANIMALS = {
     shark: { name: 'Finn', kind: 'Shark', bg: ['#56C2CF', '#1E5E73'], desc: 'Bold, fast and always hungry for a win.', traits: ['Fearless', 'Leader'],
@@ -40,27 +32,27 @@
    <img src="assets/img/avatars/${key}.webp" alt="${a.name}" draggable="false" style="position:absolute;left:4%;top:9%;width:92%;height:92%;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))"></div>`;
   }
   /* items (from the Market) */
-  const IO = 'stroke="#1B1230" stroke-width="2.5" stroke-linejoin="round"';
   const ITEMS = {
-    pirate: { n: 'Pirate Hat', slot: 'hat', r: '#B98CFF', defs: g('a', '#4A4380', '#2A2550') + g('b', '#5A5296', '#2E2858'), body: `<path d="M20 46C20 26 30 16 42 16s22 10 22 30z" fill="url(#a)" ${IO}/><path d="M58 22c10-14 22-12 22-7-6 2-12 8-18 12z" fill="#E5484D" ${IO}/><path d="M4 50Q42 28 80 50q-8 16-38 12Q12 66 4 50z" fill="url(#b)" ${IO}/><path d="M10 49Q42 33 74 49" stroke="#F2C14E" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="42" cy="34" r="7" fill="#F2C14E" ${IO}/><path d="M39 33h6M42 30v7" stroke="#1B1230" stroke-width="2" stroke-linecap="round"/>` },
-    goggles: { n: 'Diving Goggles', slot: 'eyes', r: '#4DA3FF', defs: g('a', '#FFE08A', '#D9962B') + g('b', '#C9FBFF', '#1E8FC9'), body: `<rect x="2" y="34" width="80" height="14" rx="7" fill="#6A3FB5" ${IO}/><rect x="10" y="20" width="64" height="42" rx="18" fill="url(#a)" ${IO}/><rect x="16" y="26" width="52" height="30" rx="13" fill="url(#b)" ${IO}/><path d="M22 34c3-4 8-6 14-6" stroke="#fff" stroke-opacity=".85" stroke-width="4" fill="none" stroke-linecap="round"/>` },
-    beanie: { n: 'Red Beanie', slot: 'hat', r: '#9FB3BD', defs: g('a', '#FF6A6F', '#B0212B'), body: `<path d="M14 56C14 32 26 20 42 20s28 12 28 36z" fill="url(#a)" ${IO}/><path d="M28 26v28M42 21v33M56 26v28" stroke="#8E1A22" stroke-opacity=".5" stroke-width="2.5"/><rect x="9" y="50" width="66" height="18" rx="8" fill="#C9303A" ${IO}/><path d="M17 54v10M25 54v10M33 54v10M41 54v10M49 54v10M57 54v10M65 54v10" stroke="#7E141C" stroke-opacity=".6" stroke-width="2.5" stroke-linecap="round"/><circle cx="42" cy="16" r="10" fill="#FFF4F0" ${IO}/>` },
-    monocle: { n: 'Golden Monocle', slot: 'eyes', r: '#F2B84B', defs: g('a', '#FFE59A', '#C98522') + g('b', '#E8FBFF', '#7CC4E0'), body: `<path d="M50 50c6 8 10 14 22 24" stroke="#D9962B" stroke-width="3" stroke-dasharray="1 5" stroke-linecap="round" fill="none"/><circle cx="34" cy="34" r="22" fill="url(#a)" ${IO}/><circle cx="34" cy="34" r="16" fill="url(#b)" stroke="#8A5A12" stroke-width="2"/><path d="M24 30a11 11 0 0 1 9-9" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/>` },
-    wizard: { n: 'Wizard Hat', slot: 'hat', r: '#B98CFF', defs: g('a', '#9A63F0', '#5B2E9E'), body: `<ellipse cx="42" cy="64" rx="36" ry="10" fill="#4B2490" ${IO}/><path d="M22 62C28 42 32 24 46 6c3 9 8 14 16 17-4 10-2 26 2 39z" fill="url(#a)" ${IO}/><path d="M24 54q20 6 38 0l2 8q-20 6-42 0z" fill="#F2C14E" ${IO}/><path d="M38 30l1.8 3.6 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z" fill="#FFE27A"/>` },
-    shades: { n: 'Star Shades', slot: 'eyes', r: '#4DA3FF', defs: g('a', '#FF9CC6', '#E0457F') + g('b', '#5A3B7A', '#1E1233'), body: `<path d="M34 32q8-6 16 0" stroke="#1B1230" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M34 32q8-6 16 0" stroke="#FF7FB5" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M4 34c8-6 22-8 30-4 2 10-2 20-14 20C8 50 4 42 4 34z" fill="url(#a)" ${IO}/><path d="M80 34c-8-6-22-8-30-4-2 10 2 20 14 20 12 0 16-8 16-16z" fill="url(#a)" ${IO}/><path d="M10 36c5-3 14-4 20-2 0 7-3 12-10 12-7 0-10-4-10-10z" fill="url(#b)"/><path d="M74 36c-5-3-14-4-20-2 0 7 3 12 10 12 7 0 10-4 10-10z" fill="url(#b)"/><path d="M15 38l6-2M59 38l6-2" stroke="#fff" stroke-opacity=".8" stroke-width="2.5" stroke-linecap="round"/>` },
+    pirate: { n: 'Pirate Hat', slot: 'hat', r: '#B98CFF' },
+    goggles: { n: 'Diving Goggles', slot: 'eyes', r: '#4DA3FF' },
+    beanie: { n: 'Red Beanie', slot: 'hat', r: '#9FB3BD' },
+    monocle: { n: 'Golden Monocle', slot: 'eyes', r: '#F2B84B' },
+    wizard: { n: 'Wizard Hat', slot: 'hat', r: '#B98CFF' },
+    shades: { n: 'Star Shades', slot: 'eyes', r: '#4DA3FF' },
   };
   // Items sold in the Market (same drawing style as the design's wardrobe items).
   Object.assign(ITEMS, {
-    crown: { n: 'Royal Crown', slot: 'hat', r: '#F2B84B', price: 1500, defs: g('a', '#FFE59A', '#D9962B'), body: `<path d="M12 60L8 26l18 14 16-24 16 24 18-14-4 34z" fill="url(#a)" ${IO}/><rect x="11" y="56" width="62" height="13" rx="5" fill="#C98522" ${IO}/><circle cx="42" cy="44" r="6" fill="#E5484D" ${IO}/><circle cx="25" cy="48" r="4" fill="#4DA3FF" ${IO}/><circle cx="59" cy="48" r="4" fill="#8BEB6E" ${IO}/><circle cx="8" cy="25" r="4" fill="#FFF1C4" ${IO}/><circle cx="42" cy="15" r="4" fill="#FFF1C4" ${IO}/><circle cx="76" cy="25" r="4" fill="#FFF1C4" ${IO}/><path d="M20 34l6 5" stroke="#fff" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/>` },
-    viking: { n: 'Viking Helmet', slot: 'hat', r: '#B98CFF', price: 900, defs: g('a', '#CFE0E6', '#6F8C96'), body: `<path d="M22 46C10 42 4 30 8 14c4 10 10 17 20 19z" fill="#FFF1D6" ${IO}/><path d="M62 46c12-4 18-16 14-32-4 10-10 17-20 19z" fill="#FFF1D6" ${IO}/><path d="M18 60C18 38 28 24 42 24s24 14 24 36z" fill="url(#a)" ${IO}/><path d="M42 25v32" stroke="#4F6873" stroke-width="3"/><path d="M26 36q6-8 14-9" stroke="#fff" stroke-opacity=".7" stroke-width="3.5" fill="none" stroke-linecap="round"/><rect x="13" y="54" width="58" height="13" rx="5" fill="#B8741F" ${IO}/><circle cx="24" cy="60.5" r="2.2" fill="#FFE59A"/><circle cx="42" cy="60.5" r="2.2" fill="#FFE59A"/><circle cx="60" cy="60.5" r="2.2" fill="#FFE59A"/>` },
-    eyepatch: { n: 'Pirate Patch', slot: 'eyes', r: '#4DA3FF', price: 350, defs: g('a', '#3A2A4A', '#120A1C'), body: `<path d="M2 30Q42 16 82 30" stroke="#1B1230" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M2 30Q42 16 82 30" stroke="#5A3B2A" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M46 28c12-5 24-3 26 6 2 11-6 19-15 19s-15-7-14-15z" fill="url(#a)" ${IO}/><path d="M53 33l10 5M63 33l-10 5" stroke="#F2C14E" stroke-width="2.6" stroke-linecap="round"/>` },
-    hearts: { n: 'Heart Shades', slot: 'eyes', r: '#FF6FA0', price: 500, defs: g('a', '#FF9CC6', '#E0457F'), body: `<path d="M34 32q8-6 16 0" stroke="#1B1230" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M34 32q8-6 16 0" stroke="#FFD1E3" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M19 28c-6-9-19-5-17 6 1 9 17 19 17 19s16-10 17-19c2-11-11-15-17-6z" fill="url(#a)" ${IO}/><path d="M65 28c-6-9-19-5-17 6 1 9 17 19 17 19s16-10 17-19c2-11-11-15-17-6z" fill="url(#a)" ${IO}/><path d="M9 32l4-3M55 32l4-3" stroke="#fff" stroke-opacity=".85" stroke-width="2.6" stroke-linecap="round"/>` },
-    scarf: { n: 'Fan Scarf', slot: 'extra', r: '#9FB3BD', price: 400, defs: g('a', '#FFE27A', '#F2B83B') + g('b', '#3E6FD8', '#16275E'), body: `<path d="M8 18q34 20 68 0l4 14q-38 22-76 0z" fill="url(#a)" ${IO}/><path d="M22 26l-3 13M38 30l-1 13M54 28l2 13" stroke="#16275E" stroke-width="5"/><path d="M50 32l4 38 14-3-6-37z" fill="url(#b)" ${IO}/><path d="M53 46l11-2M54 57l12-2" stroke="#FFE27A" stroke-width="4"/><path d="M56 70v6M61 69v6M66 68v6" stroke="#1B1230" stroke-width="2.4" stroke-linecap="round"/>` },
-    chain: { n: 'Gold Chain', slot: 'extra', r: '#B98CFF', price: 1200, defs: g('a', '#FFE59A', '#C98522'), body: `<path d="M10 14q32 44 64 0" stroke="#1B1230" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M10 14q32 44 64 0" stroke="#F2C14E" stroke-width="4.5" fill="none" stroke-dasharray="5 3" stroke-linecap="round"/><circle cx="42" cy="54" r="17" fill="url(#a)" ${IO}/><circle cx="42" cy="54" r="11" fill="none" stroke="#8A5A12" stroke-width="2"/><path d="M42 46l2.4 4.8 5.3.8-3.8 3.7.9 5.3-4.8-2.5-4.8 2.5.9-5.3-3.8-3.7 5.3-.8z" fill="#FFF4C9" stroke="#8A5A12" stroke-width="1.2" stroke-linejoin="round"/>` },
+    crown: { n: 'Royal Crown', slot: 'hat', r: '#F2B84B', price: 1500 },
+    viking: { n: 'Viking Helmet', slot: 'hat', r: '#B98CFF', price: 900 },
+    eyepatch: { n: 'Pirate Patch', slot: 'eyes', r: '#4DA3FF', price: 350 },
+    hearts: { n: 'Heart Shades', slot: 'eyes', r: '#FF6FA0', price: 500 },
+    scarf: { n: 'Fan Scarf', slot: 'extra', r: '#9FB3BD', price: 400 },
+    chain: { n: 'Gold Chain', slot: 'extra', r: '#B98CFF', price: 1200 },
   });
   ['pirate', 'wizard', 'beanie', 'goggles', 'shades', 'monocle'].forEach((k) => { ITEMS[k].price = 0; });
   const RARITY = { '#9FB3BD': 'Common', '#4DA3FF': 'Rare', '#FF6FA0': 'Rare', '#B98CFF': 'Epic', '#F2B84B': 'Legendary' };
-  const item = (k) => svgWrap(ITEMS[k].defs, ITEMS[k].body, '0 0 84 84');
+  // Pictures: assets/img/items/<key>.webp, 3D models made and rendered by tools/cosmetics/build.py (Blender).
+  const item = (k) => `<img class="cos" src="assets/img/items/${k}.webp" alt="" draggable="false">`;
 
   /* icons */
   const I = (p, c = '#9FB3BD', s = 24, w = 2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
@@ -98,21 +90,34 @@
   /* shared chrome */
   const status = () => `<div class="status"><span>9:41</span><svg width="68" height="12" viewBox="0 0 68 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="6" width="3" height="6" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/><path d="M25 4.5a9 9 0 0 1 12 0M27.5 7a5.5 5.5 0 0 1 7 0" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="31" cy="10" r="1.4" fill="#fff"/><rect x="42.5" y=".5" width="22" height="11" rx="3" stroke="#fff" stroke-opacity=".5" fill="none"/><rect x="44.5" y="2.5" width="16" height="7" rx="1.6" fill="#fff"/></svg></div>`;
   const rays = () => `<div class="rays"><div class="glow"></div><i style="left:40px;width:60px;transform:rotate(18deg)"></i><i style="left:160px;width:40px;transform:rotate(12deg)"></i><i style="left:270px;width:70px;transform:rotate(8deg)"></i></div>`;
-  const balance = () => `<div class="bal"><div class="coin"><svg width="16" height="16" viewBox="0 0 24 24"><path d="m12 2 3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z" fill="#FFF4C9" stroke="#A86E17" stroke-width="1.6"/></svg></div><div><small>Balance</small><b data-bal-num>${window.APP ? APP.fmtBalance() : '1,250'}</b></div><div class="btn-gold topup" data-action="topup">+ Top up</div>${window.LEVELS ? LEVELS.chip() : ''}</div>`;
-  const pedestal = (w = 220) => `<svg class="pedestal" width="${w}" height="${w * 0.5}" viewBox="0 0 112 56"><defs><linearGradient id="pf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5DA7A0"/><stop offset="1" stop-color="#2B5F62"/></linearGradient><linearGradient id="pt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A6E3D8"/><stop offset="1" stop-color="#6DB5AB"/></linearGradient></defs><ellipse cx="56" cy="52" rx="52" ry="4" fill="#000" fill-opacity=".35"/><path d="M10 16h92v26a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8z" fill="url(#pf)" stroke="#123A3C" stroke-width="2.5"/><path d="M14 30h84" stroke="#1E4E4C" stroke-width="2"/><ellipse cx="56" cy="16" rx="50" ry="11" fill="url(#pt)" stroke="#123A3C" stroke-width="2.5"/><ellipse cx="56" cy="13" rx="38" ry="5" fill="#fff" fill-opacity=".3"/><path d="M4 54c-2-8 0-14 3-18m0 0c-2-3-3-6-1-9m1 9c2-3 5-4 8-4" stroke="#FF6FA0" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M108 54c2-7 1-12-2-15m0 0c2-2 3-5 2-8m-2 8c-2-2-5-3-8-2" stroke="#FF9A3C" stroke-width="3" stroke-linecap="round" fill="none"/></svg>`;
+  const balance = () => `<div class="bal"><div class="coin"><svg width="16" height="16" viewBox="0 0 24 24"><path d="m12 2 3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z" fill="#FFF4C9" stroke="#A86E17" stroke-width="1.6"/></svg></div><div><small>Balance</small><b data-bal-num>${window.APP ? APP.fmtBalance() : '1,250'}</b></div><div class="btn-gold topup" data-action="topup">+ Top up</div></div>`;
+  const pedestal = (w = 220) => `<svg class="pedestal" width="${w}" height="${w * 0.5}" viewBox="0 0 112 56"><defs><linearGradient id="pf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3F8A58"/><stop offset="1" stop-color="#1C4A2E"/></linearGradient><linearGradient id="pt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FD07A"/><stop offset="1" stop-color="#4E9A5C"/></linearGradient></defs><ellipse cx="56" cy="52" rx="52" ry="4" fill="#000" fill-opacity=".35"/><path d="M10 16h92v26a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8z" fill="url(#pf)" stroke="#0B1A12" stroke-width="2.5"/><path d="M14 30h84" stroke="#143A24" stroke-width="2"/><ellipse cx="56" cy="16" rx="50" ry="11" fill="url(#pt)" stroke="#0B1A12" stroke-width="2.5"/><ellipse cx="56" cy="13" rx="38" ry="5" fill="#fff" fill-opacity=".3"/><path d="M4 54c-2-8 0-14 3-18m0 0c-2-3-3-6-1-9m1 9c2-3 5-4 8-4" stroke="#FF6FA0" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M108 54c2-7 1-12-2-15m0 0c2-2 3-5 2-8m-2 8c-2-2-5-3-8-2" stroke="#FF9A3C" stroke-width="3" stroke-linecap="round" fill="none"/></svg>`;
 
-  /* worn items overlay on the character (positions relative to a 100x100 avatar box) */
+  /* Worn items on the character, in % of a 100 x 100 avatar box.
+     FACE: the eye line, the gap between the eyes, the head width and the neck on each avatar picture.
+     ART (from tools/cosmetics, anchors.json): left, top, width, height of each picture around the point where it is worn.
+     1 unit = half a head for hats and neck items, and the gap between the eyes for glasses. */
+  const FACE = {
+    shark: { eyes: 52, gap: 26, w: 52, neck: 71 }, octopus: { eyes: 52, gap: 23, w: 50, neck: 67 }, turtle: { eyes: 46, gap: 24, w: 46, neck: 70 },
+    crab: { eyes: 37, gap: 22, w: 42, neck: 70 }, puffer: { eyes: 51, gap: 25, w: 54, neck: 72 },
+  };
+  const ART = {
+    pirate: [-1.754, -2.055, 3.509, 2.171], crown: [-1.3, -1.586, 2.601, 1.646], viking: [-1.867, -1.748, 3.735, 1.793],
+    beanie: [-1.238, -2.19, 2.475, 2.26], wizard: [-1.83, -2.458, 3.66, 2.756],
+    goggles: [-1.442, -0.528, 2.885, 1.039], shades: [-1.11, -0.582, 2.22, 1.112], hearts: [-1.069, -0.461, 2.138, 0.936],
+    monocle: [-1.109, -0.498, 1.113, 1.536], eyepatch: [-1.131, -0.838, 2.28, 1.39],
+    scarf: [-1.213, -0.397, 2.426, 1.901], chain: [-1.135, -0.779, 2.271, 2.303],
+  };
+  function place(k, f) {
+    const slot = ITEMS[k].slot; const [x, y, w, h] = ART[k];
+    const u = slot === 'eyes' ? f.gap : f.w / 2;
+    const at = slot === 'eyes' ? f.eyes : slot === 'hat' ? f.eyes - f.gap * 0.2 - 3 : f.neck;
+    const pc = (v) => `${v.toFixed(1)}%`;
+    return `<div class="worn" style="left:${pc(50 + x * u)};top:${pc(at + y * u)};width:${pc(w * u)};height:${pc(h * u)}">${item(k)}</div>`;
+  }
   function wearing(key, hat, eyes, extra) {
-    const pos = {
-      hat: { shark: [16, -20, 68], octopus: [16, -22, 68], turtle: [16, -16, 68], crab: [20, -10, 60], puffer: [16, -14, 68] },
-      eyes: { shark: [14, 20, 72], octopus: [14, 22, 72], turtle: [18, 36, 64], crab: [18, 4, 64], puffer: [14, 24, 72] },
-      extra: { shark: [16, 60, 68], octopus: [16, 58, 68], turtle: [20, 74, 60], crab: [20, 62, 60], puffer: [16, 66, 68] },
-    };
-    let h = '';
-    if (extra) { const [l, t, w] = pos.extra[key]; h += `<div class="worn" style="left:${l}%;top:${t}%;width:${w}%;height:${w}%">${item(extra)}</div>`; }
-    if (eyes) { const [l, t, w] = pos.eyes[key]; h += `<div class="worn" style="left:${l}%;top:${t}%;width:${w}%;height:${w}%">${item(eyes)}</div>`; }
-    if (hat) { const [l, t, w] = pos.hat[key]; h += `<div class="worn" style="left:${l}%;top:${t}%;width:${w}%;height:${w}%">${item(hat)}</div>`; }
-    return h;
+    const f = FACE[key] || FACE.shark;
+    return [extra, eyes, hat].map((k) => (k ? place(k, f) : '')).join('');
   }
 
   /* ============ STATE (saved in this browser) ============ */
@@ -124,13 +129,23 @@
   };
   try { Object.assign(STATE, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* use defaults */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(STATE)); } catch (e) { /* ignore */ } };
+  const COUNTRIES = ['Israel', 'England', 'Spain', 'Italy', 'Germany', 'France', 'USA', 'Other'];
+  const FAV_TEAM_KEYS = ['MTA', 'HBS', 'MHA', 'HTA', 'BEI', 'LIV', 'MCI', 'ARS', 'RMA', 'BAR', 'INT', 'FCB'];
+  // What was saved in the browser can be edited or damaged, so check it before using it.
+  (() => {
+    const isItem = (k) => typeof k === 'string' && Object.hasOwn(ITEMS, k); const d = STATE.details && typeof STATE.details === 'object' ? STATE.details : {};
+    STATE.animal = VALID.oneOf(STATE.animal, Object.keys(ANIMALS), 'shark');
+    STATE.owned = Array.isArray(STATE.owned) ? [...new Set(STATE.owned.filter(isItem))] : [];
+    ['hat', 'eyes', 'extra'].forEach((s) => { const k = STATE[s]; if (!isItem(k) || ITEMS[k].slot !== s || !STATE.owned.includes(k)) STATE[s] = null; });
+    const keep = (rule, v) => { const r = rule(v); return r.error ? '' : r.value; };
+    STATE.details = { email: keep(VALID.email, d.email), phone: keep(VALID.phone, d.phone), birthday: keep(VALID.birthday, d.birthday), country: VALID.oneOf(d.country, COUNTRIES, 'Israel'), team: VALID.oneOf(d.team, FAV_TEAM_KEYS, 'MTA') };
+    if (!STATE.settings || typeof STATE.settings !== 'object') STATE.settings = {};
+  })();
   const toast = (m) => window.APP && APP.toast(m);
   const userName = () => (window.APP ? APP.userName() : 'CaptainOr');
   const handle = () => userName().toLowerCase().replace(/[^a-z0-9]+/g, '_');
   const FRIEND_CODE = 'OR-4827';
   const inviteLink = () => `https://sharko.app/join/${FRIEND_CODE}`;
-  const COUNTRIES = ['Israel', 'England', 'Spain', 'Italy', 'Germany', 'France', 'USA', 'Other'];
-  const FAV_TEAM_KEYS = ['MTA', 'HBS', 'MHA', 'HTA', 'BEI', 'LIV', 'MCI', 'ARS', 'RMA', 'BAR', 'INT', 'FCB'];
   const teamLabel = (k) => (typeof TEAMS !== 'undefined' && TEAMS[k] ? TEAMS[k][0] : k);
   const fmtBirthday = (iso) => { if (!iso) return 'Not set'; const d = new Date(`${iso}T12:00:00`); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); };
   const escA = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -162,23 +177,23 @@
     const ach = STATS.achievements(achCtx());
     const friends = FRIENDS.slice(0, 6).map((f) => [f.animal, f.name, f.online ? 1 : 0]);
     return `${rays()}<div class="scroll">${status()}
-  <div class="topbar">${balance()}<div class="iconbtn" onclick="PS.openSettings()" aria-label="Settings">${I(P.gear, '#F6D58A', 22)}<span class="dot"></span></div></div>
+  <div class="topbar">${balance()}<div class="iconbtn" onclick="PS.openSettings()" aria-label="Settings">${I(P.gear, '#D6F57A', 22)}<span class="dot"></span></div></div>
   <div class="hero"><div class="stage"></div>
     <div class="avatar-wrap" onclick="PS.openPicker()">
       <div class="ring"><div class="inner">${animal(STATE.animal)}</div></div>
       <div style="position:absolute;inset:8px;overflow:visible">${wearing(STATE.animal, STATE.hat, STATE.eyes, STATE.extra)}</div>
       <span class="gem" style="left:-4px;top:66px"></span><span class="gem" style="right:-4px;top:40px"></span>
-      <div class="btn-gold swap">${I(P.swap, '#2B1A04', 20, 2.6)}</div>
-      <div class="tap-hint"><svg width="24" height="20" viewBox="0 0 24 20"><path d="M22 2C14 2 8 8 4 16m0 0 6-1M4 16l-1-6" stroke="#F6D58A" stroke-width="2" fill="none" stroke-linecap="round"/></svg>TAP TO<br>CHANGE!</div>
+      <div class="btn-gold swap">${I(P.swap, '#0B1A12', 20, 2.6)}</div>
+      <div class="tap-hint"><svg width="24" height="20" viewBox="0 0 24 20"><path d="M22 2C14 2 8 8 4 16m0 0 6-1M4 16l-1-6" stroke="#D6F57A" stroke-width="2" fill="none" stroke-linecap="round"/></svg>TAP TO<br>CHANGE!</div>
     </div>
-    <div class="name"><h1>${userName()}</h1><div class="pencil" onclick="PS.openEdit('name')" aria-label="Edit name">${I(P.pencil, '#F6D58A', 16, 2.4)}</div></div>
+    <div class="name"><h1>${escA(userName())}</h1><div class="pencil" onclick="PS.openEdit('name')" aria-label="Edit name">${I(P.pencil, '#D6F57A', 16, 2.4)}</div></div>
     <div class="handle">@${handle()} <span style="opacity:.4">•</span> <span class="flag">${STATE.details.country === 'Israel' ? israelFlag() : '🌍'} ${escA(STATE.details.country)}</span> <span style="opacity:.4">•</span> ${a.kind} crew</div>
-    ${window.LEVELS ? `<div class="pf-xp" data-action="levels">${LEVELS.bar()}</div>` : ''}
+    ${window.LEVELS ? `<div class="pf-xp">${LEVELS.bar()}</div>` : ''}
   </div>
 
 
   <div class="actions">
-    <div class="act gold" onclick="PS.openWardrobe()">${I(P.hanger, '#2B1A04', 24, 2.4)}WARDROBE<span class="badge">${STATE.owned.length}</span></div>
+    <div class="act gold" onclick="PS.openWardrobe()">${I(P.hanger, '#0B1A12', 24, 2.4)}WARDROBE<span class="badge">${STATE.owned.length}</span></div>
     <div class="act teal" onclick="PS.openEdit()">${I(P.pencil, '#fff', 22, 2.6)}EDIT PROFILE</div>
     <div class="act green" onclick="PS.openAdd()">${I(P.userplus, '#fff', 22, 2.6)}ADD FRIEND</div>
   </div>
@@ -194,9 +209,9 @@
     ${friends.map(([k, n, on], i) => `<div class="fr" onclick="PS.openFriend(${i})"><div class="av"><div class="clip">${animal(k)}</div>${on ? '<span class="on"></span>' : ''}</div><span>${n}</span></div>`).join('')}
   </div>
 
-  <div class="sec"><h2>MY DETAILS</h2><span class="link" style="display:flex;gap:4px;align-items:center" onclick="PS.openEdit()">${I(P.pencil, '#F6D58A', 13, 2.6)} Edit</span></div>
+  <div class="sec"><h2>MY DETAILS</h2><span class="link" style="display:flex;gap:4px;align-items:center" onclick="PS.openEdit()">${I(P.pencil, '#D6F57A', 13, 2.6)} Edit</span></div>
   <div class="card details">
-    ${[['at', 'Username', '@' + handle(), 'name'], ['mail', 'Email', STATE.details.email, 'email'], ['phone', 'Phone', STATE.details.phone || 'Not set', 'phone'], ['globe', 'Country', STATE.details.country, 'country'], ['shirt', 'Favorite team', teamLabel(STATE.details.team), 'team'], ['cake', 'Birthday', fmtBirthday(STATE.details.birthday), 'birthday']].map(([i, k, v, f]) => `<div class="drow" onclick="PS.openEdit('${f}')"><div class="di">${I(P[i], '#F6D58A', 17, 2.2)}</div><div class="grow"><div class="k">${k}</div><div class="v">${escA(v)}</div></div><span class="chev">›</span></div>`).join('')}
+    ${[['at', 'Username', '@' + handle(), 'name'], ['mail', 'Email', STATE.details.email, 'email'], ['phone', 'Phone', STATE.details.phone || 'Not set', 'phone'], ['globe', 'Country', STATE.details.country, 'country'], ['shirt', 'Favorite team', teamLabel(STATE.details.team), 'team'], ['cake', 'Birthday', fmtBirthday(STATE.details.birthday), 'birthday']].map(([i, k, v, f]) => `<div class="drow" onclick="PS.openEdit('${f}')"><div class="di">${I(P[i], '#D6F57A', 17, 2.2)}</div><div class="grow"><div class="k">${k}</div><div class="v">${escA(v)}</div></div><span class="chev">›</span></div>`).join('')}
   </div>
 
   <div class="sec"><h2>ACHIEVEMENTS <span class="chip">${ach.filter((x) => x.done).length}/${ach.length}</span></h2><span class="link" onclick="PS.openAchievements()">See all ›</span></div>
@@ -219,7 +234,7 @@
     <div class="close" onclick="PS.closeSheet()">${I(P.x, '#fff', 16, 3.2)}</div>
     <div class="preview"><div class="big">${animal(sel)}</div><div><h4>${a.name} the ${a.kind}</h4><p>${a.desc}</p><div class="traits">${a.traits.map((t) => `<span>${t}</span>`).join('')}</div></div></div>
     <div class="picks">${Object.keys(ANIMALS).map((k) => `<div class="pick ${k === sel ? 'sel' : ''}" onclick="PS.choose('${k}')"><div class="pa">${animal(k)}</div><span>${ANIMALS[k].kind === 'Pufferfish' ? 'Puffer' : ANIMALS[k].kind}</span>${k === sel ? `<div class="check">${I(P.check, '#fff', 13, 3.4)}</div>` : ''}</div>`).join('')}</div>
-    <div class="bigbtn" onclick="PS.saveAnimal('${sel}')">${I(P.check, '#2B1A04', 22, 3.2)} SAVE AVATAR</div>
+    <div class="bigbtn" onclick="PS.saveAnimal('${sel}')">${I(P.check, '#0B1A12', 22, 3.2)} SAVE AVATAR</div>
   </div>`;
   }
 
@@ -234,13 +249,13 @@
     return `<div class="dim" onclick="PS.closeSheet()"></div><div class="sheet tallsheet">
     <div class="plate">ADD FRIENDS</div>
     <div class="close" onclick="PS.closeSheet()">${I(P.x, '#fff', 16, 3.2)}</div>
-    <div class="search" style="margin-top:14px">${I('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', '#A9BCC4', 20, 2.4)}<input id="friend-search" placeholder="Search by username or phone" oninput="PS.searchPeople(this.value)"></div>
+    <div class="search" style="margin-top:14px">${I('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', '#9DB5A6', 20, 2.4)}<input id="friend-search" maxlength="50" placeholder="Search by username or phone" oninput="PS.searchPeople(this.value)"></div>
     <div class="ways">
       <div class="way purple" onclick="PS.openShare()">${I('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>', '#fff', 22, 2.6)}SHARE LINK</div>
       <div class="act teal" style="height:78px" onclick="PS.openContacts()">${I('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>', '#fff', 22, 2.6)}CONTACTS</div>
-      <div class="act gold" style="height:78px" onclick="PS.openQR()">${I('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>', '#2B1A04', 22, 2.6)}QR CODE</div>
+      <div class="act gold" style="height:78px" onclick="PS.openQR()">${I('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>', '#0B1A12', 22, 2.6)}QR CODE</div>
     </div>
-    <div class="code"><div><div class="k">Your friend code</div><div class="v">OR-4827</div></div><div class="copy btn-gold" onclick="PS.copyCode()">${I('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>', '#2B1A04', 16, 2.6)}COPY</div></div>
+    <div class="code"><div><div class="k">Your friend code</div><div class="v">OR-4827</div></div><div class="copy btn-gold" onclick="PS.copyCode()">${I('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>', '#0B1A12', 16, 2.6)}COPY</div></div>
     <div class="subh"><b>SUGGESTED FOR YOU</b><span class="link" onclick="PS.openSuggested()">See all ›</span></div>
     <div class="sug">${ppl.map(([k, n, h, m]) => { const sent = sentReq.has(n); return `<div class="person" data-q="${(n + ' ' + h).toLowerCase()}"><div class="pa">${animal(k)}</div><div class="grow"><div class="n">${n}</div><div class="h">${h} · ${m}</div></div><div class="addbtn ${sent ? 'sent' : ''}" onclick="PS.sendReq(this,'${n}')">${sent ? '✓ SENT' : `${I(P.userplus, '#fff', 15, 2.8)} ADD`}</div></div>`; }).join('')}</div>
   </div>`;
@@ -253,16 +268,16 @@
     const inv = STATE.owned.filter(tabs[wardTab]);
     const isOn = (k) => STATE.hat === k || STATE.eyes === k || STATE.extra === k;
     return `${rays()}<div class="scroll">${status()}
-  <div class="topbar">${balance()}<div class="iconbtn" onclick="PS.openProfile()" aria-label="Back">${I('<path d="m15 18-6-6 6-6"/>', '#F6D58A', 24, 2.6)}</div></div>
+  <div class="topbar">${balance()}<div class="iconbtn" onclick="PS.openProfile()" aria-label="Back">${I('<path d="m15 18-6-6 6-6"/>', '#D6F57A', 24, 2.6)}</div></div>
   <div class="wtitle"><div class="woodsign"><b>WARDROBE</b></div></div>
   <div class="mannequin"><div class="spot"></div>${pedestal(240)}
     <div class="char"><div class="clip">${animal(STATE.animal)}</div><div style="position:absolute;inset:0">${wearing(STATE.animal, STATE.hat, STATE.eyes, STATE.extra)}</div></div>
-    <div class="side" style="left:20px;top:40px"><div class="slotbtn ${STATE.hat ? 'fill' : ''}" onclick="PS.tab('HATS')">${STATE.hat ? `<div style="width:36px;height:36px">${item(STATE.hat)}</div>` : I(P.hanger, '#4F6873', 22, 2)}<small>HEAD</small></div><div class="slotbtn ${STATE.eyes ? 'fill' : ''}" style="margin-top:12px" onclick="PS.tab('EYES')">${STATE.eyes ? `<div style="width:36px;height:36px">${item(STATE.eyes)}</div>` : I('<circle cx="7" cy="14" r="4"/><circle cx="17" cy="14" r="4"/><path d="M11 14h2"/>', '#4F6873', 24, 2)}<small>EYES</small></div></div>
-    <div class="side" style="right:20px;top:40px"><div class="slotbtn ${STATE.extra ? 'fill' : ''}" onclick="PS.tab('EXTRAS')">${STATE.extra ? `<div style="width:36px;height:36px">${item(STATE.extra)}</div>` : I(P.bag, '#4F6873', 22, 2)}<small>EXTRA</small></div><div class="slotbtn" style="margin-top:12px" onclick="PS.randomLook()">${I(P.swap, '#F6D58A', 22, 2.4)}<small>RANDOM</small></div></div>
+    <div class="side" style="left:20px;top:40px"><div class="slotbtn ${STATE.hat ? 'fill' : ''}" onclick="PS.tab('HATS')">${STATE.hat ? `<div style="width:36px;height:36px">${item(STATE.hat)}</div>` : I(P.hanger, '#7F9488', 22, 2)}<small>HEAD</small></div><div class="slotbtn ${STATE.eyes ? 'fill' : ''}" style="margin-top:12px" onclick="PS.tab('EYES')">${STATE.eyes ? `<div style="width:36px;height:36px">${item(STATE.eyes)}</div>` : I('<circle cx="7" cy="14" r="4"/><circle cx="17" cy="14" r="4"/><path d="M11 14h2"/>', '#7F9488', 24, 2)}<small>EYES</small></div></div>
+    <div class="side" style="right:20px;top:40px"><div class="slotbtn ${STATE.extra ? 'fill' : ''}" onclick="PS.tab('EXTRAS')">${STATE.extra ? `<div style="width:36px;height:36px">${item(STATE.extra)}</div>` : I(P.bag, '#7F9488', 22, 2)}<small>EXTRA</small></div><div class="slotbtn" style="margin-top:12px" onclick="PS.randomLook()">${I(P.swap, '#D6F57A', 22, 2.4)}<small>RANDOM</small></div></div>
   </div>
   <div class="tabs">${['ALL', 'HATS', 'EYES', 'EXTRAS'].map((t) => `<div class="${t === wardTab ? 'on' : ''}" onclick="PS.tab('${t}')">${t}</div>`).join('')}</div>
   <div class="inv">${inv.length ? inv.map((k) => `<div class="it ${isOn(k) ? 'eq' : ''}"><span class="rar" style="background:${ITEMS[k].r}"></span><div class="art">${item(k)}</div><div class="nm">${ITEMS[k].n}</div><div class="pill ${isOn(k) ? 'on' : 'equip'}" onclick="PS.equip('${k}')">${isOn(k) ? '✓ WEARING' : 'EQUIP'}</div></div>`).join('') : `<div class="empty-inv">Nothing here yet. Find more in the Market.</div>`}</div>
-  <div class="more" data-go="market">${I(P.wallet, '#F6D58A', 18, 2.2)} Get more items in the Market ›</div>
+  <div class="more" data-go="market">${I(P.wallet, '#D6F57A', 18, 2.2)} Get more items in the Market ›</div>
   <div class="bigbtn" style="margin:14px 16px 0" onclick="PS.saveLook()">SAVE LOOK</div>
   </div>`;
   }
@@ -273,16 +288,16 @@
   function friendsHTML() {
     const online = FRIENDS.filter((f) => f.online).length;
     return `${rays()}<div class="scroll">${status()}
-  <div class="topbar">${balance()}<div class="iconbtn" onclick="PS.openProfile()" aria-label="Back">${I('<path d="m15 18-6-6 6-6"/>', '#F6D58A', 24, 2.6)}</div></div>
+  <div class="topbar">${balance()}<div class="iconbtn" onclick="PS.openProfile()" aria-label="Back">${I('<path d="m15 18-6-6 6-6"/>', '#D6F57A', 24, 2.6)}</div></div>
   <div class="wtitle"><div class="woodsign"><b>FRIENDS</b></div></div>
-  <div class="search" style="margin:16px 16px 0">${I('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', '#A9BCC4', 20, 2.4)}<input id="fl-search" placeholder="Search friends" value="${friendQuery.replace(/"/g, '&quot;')}" oninput="PS.filterFriends(this.value)"></div>
+  <div class="search" style="margin:16px 16px 0">${I('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', '#9DB5A6', 20, 2.4)}<input id="fl-search" maxlength="50" placeholder="Search friends" value="${friendQuery.replace(/"/g, '&quot;')}" oninput="PS.filterFriends(this.value)"></div>
   <div class="tabs"><div class="${friendTab === 'ALL' ? 'on' : ''}" onclick="PS.friendTab('ALL')">ALL ${FRIENDS.length}</div><div class="${friendTab === 'ONLINE' ? 'on' : ''}" onclick="PS.friendTab('ONLINE')"><span class="ondot"></span>ONLINE ${online}</div></div>
   <div class="sug fl-list" id="fl-list">${friendRows()}</div>
-  <div class="more" onclick="PS.openAdd()">${I(P.userplus, '#F6D58A', 18, 2.2)} Add more friends</div>
+  <div class="more" onclick="PS.openAdd()">${I(P.userplus, '#D6F57A', 18, 2.2)} Add more friends</div>
   </div>`;
   }
   function friendRows() {
-    const q = friendQuery.trim().toLowerCase();
+    const q = VALID.search(friendQuery);
     const list = FRIENDS.map((f, i) => [f, i]).filter(([f]) => (friendTab === 'ALL' || f.online) && (!q || (f.name + ' ' + f.handle).toLowerCase().includes(q)));
     if (!list.length) return '<div class="empty-inv">No friends match your search.</div>';
     return list.map(([f, i]) => `<div class="person fl-row" onclick="PS.openFriend(${i})"><div class="pa fl-av">${animal(f.animal)}${f.online ? '<span class="fl-on"></span>' : ''}</div><div class="grow"><div class="n">${f.name} <span class="fl-lvl">LV ${f.level}</span></div><div class="h">@${f.handle} · ${f.last}</div></div><div class="fl-rate"><b>${f.rate}%</b><small>WIN RATE</small></div><span class="fl-chev">›</span></div>`).join('');
@@ -296,7 +311,7 @@
     <div class="preview"><div class="big">${animal(f.animal)}</div><div>
       <h4>${f.name}</h4><p>@${f.handle}</p>
       <div class="traits"><span class="fr-lv">LEVEL ${f.level}</span><span class="${f.online ? 'fr-online' : 'fr-off'}">${f.online ? '● ONLINE' : f.last.toUpperCase()}</span></div>
-      <p class="fr-team">${I(P.shirt, '#F6D58A', 14, 2.2)} ${f.team}</p>
+      <p class="fr-team">${I(P.shirt, '#D6F57A', 14, 2.2)} ${f.team}</p>
     </div></div>
     <div class="stats fr-stats">
       ${[['ball', '#4DA3FF', f.matches, 'Matches'], ['trophy', '#F2B84B', f.wins, 'Wins'], ['target', '#E5484D', f.rate + '%', 'Win rate'], ['flag', '#8BEB6E', f.lobbies, 'Lobbies']].map(([ic, c, v, l]) => `<div class="card stat"><div class="ic" style="background:${c}">${I(P[ic], '#1B1230', 20, 2.4)}</div><b>${v}</b><span>${l}</span></div>`).join('')}
@@ -306,7 +321,7 @@
       <div class="card fr-box"><small>YOU VS ${f.name.toUpperCase()}</small><div class="fr-h2h"><b>${f.h2h[0]}</b><span>:</span><b>${f.h2h[1]}</b></div></div>
     </div>
     <div class="card fr-box fr-coins"><small>COINS WON THIS SEASON</small><b>${f.coins.toLocaleString('en-US')}</b></div>
-    <div class="bigbtn" onclick="PS.inviteFriend(${i})">${I(P.userplus, '#2B1A04', 22, 2.8)} INVITE TO PARTY</div>
+    <div class="bigbtn" onclick="PS.inviteFriend(${i})">${I(P.userplus, '#0B1A12', 22, 2.8)} INVITE TO PARTY</div>
   </div>`;
   }
 
@@ -322,7 +337,7 @@
     // Ready to claim first, then in progress, then claimed.
     const order = (x) => (x.done && !x.claimed ? 0 : !x.done ? 1 : 2);
     return `${rays()}<div class="scroll">${status()}
-  <div class="topbar">${balance()}<div class="iconbtn" onclick="PS.openProfile()" aria-label="Back">${I('<path d="m15 18-6-6 6-6"/>', '#F6D58A', 24, 2.6)}</div></div>
+  <div class="topbar">${balance()}<div class="iconbtn" onclick="PS.openProfile()" aria-label="Back">${I('<path d="m15 18-6-6 6-6"/>', '#D6F57A', 24, 2.6)}</div></div>
   <div class="wtitle"><div class="woodsign"><b>ACHIEVEMENTS</b></div></div>
   <div class="card ach-sum">
     <div class="ach-sum-row"><div><small>UNLOCKED</small><b>${done}<span>/${list.length}</span></b></div><div><small>COINS EARNED</small><b class="gold">${fmtN(earned)}</b></div>${toClaim ? `<div class="ach-ready">${toClaim} TO CLAIM</div>` : ''}</div>
@@ -345,22 +360,35 @@
 
   /* ============ EDIT PROFILE ============ */
   let editDraft = null; let editFocus = null; let editErrors = {};
+  // The same rules as sign up. The phone may stay empty.
+  const EDIT_RULES = { name: VALID.name, email: VALID.email, phone: VALID.phone, birthday: VALID.birthday };
+  const checkEdit = (id) => {
+    const inp = document.getElementById(`ed-${id}`); if (!inp) return;
+    // A name you already have stays allowed, even if the rules for new names got stricter.
+    editErrors[id] = id === 'name' && VALID.clean(inp.value) === userName() ? '' : inp.validity.badInput ? 'Enter your full birthday.' : EDIT_RULES[id](inp.value).error;
+    const box = document.getElementById(`ef-${id}`);
+    box.querySelector('.ef-in').classList.toggle('bad', !!editErrors[id]);
+    box.querySelector('.ef-err').textContent = editErrors[id];
+    inp.setAttribute('aria-invalid', String(!!editErrors[id]));
+    const fix = id === 'email' ? VALID.emailSuggestion(inp.value) : ''; const hint = box.querySelector('.ef-hint');
+    if (hint) { hint.hidden = !fix; hint.dataset.v = fix; hint.textContent = fix ? `Did you mean ${fix}?` : ''; }
+  };
   function editHTML() {
     const d = editDraft;
-    const field = (id, label, icon, input) => `<div class="ef" id="ef-${id}"><label for="ed-${id}">${label}</label><div class="ef-in ${editErrors[id] ? 'bad' : ''}">${I(P[icon], '#A9BCC4', 18, 2.2)}${input}</div><p class="ef-err">${editErrors[id] || ''}</p></div>`;
+    const field = (id, label, icon, input) => `<div class="ef" id="ef-${id}"><label for="ed-${id}">${label}</label><div class="ef-in ${editErrors[id] ? 'bad' : ''}">${I(P[icon], '#9DB5A6', 18, 2.2)}${input}</div><p class="ef-err" id="ef-${id}-err" role="alert">${escA(editErrors[id] || '')}</p>${id === 'email' ? '<button type="button" class="ef-hint" hidden onclick="PS.useEmailHint(this)"></button>' : ''}</div>`;
     return `${rays()}<div class="scroll">${status()}
-  <div class="topbar">${balance()}<div class="iconbtn" onclick="PS.openProfile()" aria-label="Back">${I('<path d="m15 18-6-6 6-6"/>', '#F6D58A', 24, 2.6)}</div></div>
+  <div class="topbar">${balance()}<div class="iconbtn" onclick="PS.openProfile()" aria-label="Back">${I('<path d="m15 18-6-6 6-6"/>', '#D6F57A', 24, 2.6)}</div></div>
   <div class="wtitle"><div class="woodsign"><b>EDIT PROFILE</b></div></div>
   <div class="ed-av" onclick="PS.openPicker()"><div class="ring"><div class="inner">${animal(STATE.animal)}</div></div><span>Change avatar</span></div>
   <div class="card ed-card">
-    ${field('name', 'Captain name', 'at', `<input id="ed-name" maxlength="16" value="${escA(d.name)}" autocomplete="nickname">`)}
-    ${field('email', 'Email', 'mail', `<input id="ed-email" type="email" value="${escA(d.email)}" autocomplete="email">`)}
-    ${field('phone', 'Phone', 'phone', `<input id="ed-phone" type="tel" value="${escA(d.phone)}" autocomplete="tel" placeholder="+972 50-000-0000">`)}
-    ${field('birthday', 'Birthday', 'cake', `<input id="ed-birthday" type="date" value="${escA(d.birthday)}">`)}
+    ${field('name', 'Captain name', 'at', `<input id="ed-name" maxlength="16" value="${escA(d.name)}" autocomplete="nickname" autocapitalize="none" spellcheck="false" aria-describedby="ef-name-err">`)}
+    ${field('email', 'Email', 'mail', `<input id="ed-email" type="email" value="${escA(d.email)}" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" aria-describedby="ef-email-err">`)}
+    ${field('phone', 'Phone', 'phone', `<input id="ed-phone" type="tel" value="${escA(d.phone)}" autocomplete="tel" maxlength="24" placeholder="+972 50-000-0000" aria-describedby="ef-phone-err">`)}
+    ${field('birthday', 'Birthday', 'cake', `<input id="ed-birthday" type="date" min="${VALID.birthdayRange().min}" max="${VALID.birthdayRange().max}" value="${escA(d.birthday)}" aria-describedby="ef-birthday-err">`)}
     <div class="ef" id="ef-country"><label>Country</label><div class="ed-chips">${COUNTRIES.map((c) => `<button type="button" class="ed-chip ${d.country === c ? 'on' : ''}" onclick="PS.editSet('country','${c}')">${c}</button>`).join('')}</div></div>
     <div class="ef" id="ef-team"><label>Favorite team</label><div class="ed-teams">${FAV_TEAM_KEYS.map((k) => `<button type="button" class="ed-team ${d.team === k ? 'on' : ''}" onclick="PS.editSet('team','${k}')">${crestImg(k) ? `<i class="img">${crestImg(k)}</i>` : `<i style="background:${TEAMS[k][1]};color:${TEAMS[k][2]}">${k}</i>`}<span>${escA(TEAMS[k][0])}</span></button>`).join('')}</div></div>
   </div>
-  <div class="bigbtn" style="margin:18px 16px 0" onclick="PS.saveEdit()">${I(P.check, '#2B1A04', 22, 3.2)} SAVE CHANGES</div>
+  <div class="bigbtn" style="margin:18px 16px 0" onclick="PS.saveEdit()">${I(P.check, '#0B1A12', 22, 3.2)} SAVE CHANGES</div>
   </div>`;
   }
   const readEditInputs = () => {
@@ -370,10 +398,10 @@
   /* ============ SETTINGS ============ */
   function settingsHTML() {
     const st = STATE.settings;
-    const tog = (k, label, sub, icon) => `<label class="srow"><span class="di">${I(P[icon], '#F6D58A', 17, 2.2)}</span><span class="grow"><b>${label}</b><small>${sub}</small></span><input type="checkbox" class="sw" ${st[k] ? 'checked' : ''} onchange="PS.setSetting('${k}', this.checked)"></label>`;
-    const link = (label, sub, icon, fn, cls = '') => `<div class="srow ${cls}" onclick="${fn}"><span class="di">${I(P[icon], cls ? '#FF8A8E' : '#F6D58A', 17, 2.2)}</span><span class="grow"><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span><span class="chev">›</span></div>`;
+    const tog = (k, label, sub, icon) => `<label class="srow"><span class="di">${I(P[icon], '#D6F57A', 17, 2.2)}</span><span class="grow"><b>${label}</b><small>${sub}</small></span><input type="checkbox" class="sw" ${st[k] ? 'checked' : ''} onchange="PS.setSetting('${k}', this.checked)"></label>`;
+    const link = (label, sub, icon, fn, cls = '') => `<div class="srow ${cls}" onclick="${fn}"><span class="di">${I(P[icon], cls ? '#FF8A8E' : '#D6F57A', 17, 2.2)}</span><span class="grow"><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span><span class="chev">›</span></div>`;
     return `${rays()}<div class="scroll">${status()}
-  <div class="topbar">${balance()}<div class="iconbtn" onclick="PS.openProfile()" aria-label="Back">${I('<path d="m15 18-6-6 6-6"/>', '#F6D58A', 24, 2.6)}</div></div>
+  <div class="topbar">${balance()}<div class="iconbtn" onclick="PS.openProfile()" aria-label="Back">${I('<path d="m15 18-6-6 6-6"/>', '#D6F57A', 24, 2.6)}</div></div>
   <div class="wtitle"><div class="woodsign"><b>SETTINGS</b></div></div>
   <div class="sec"><h2>GAME</h2></div>
   <div class="card details">
@@ -411,7 +439,7 @@
     return plateSheet('SHARE LINK', `${back}
       <p class="sh-p">Send this link to a friend. When they open it, you become friends on Sharko.</p>
       <div class="share-box"><span id="share-link">${inviteLink()}</span></div>
-      <div class="bigbtn" onclick="PS.copyLink()">${I('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>', '#2B1A04', 20, 2.6)} COPY LINK</div>
+      <div class="bigbtn" onclick="PS.copyLink()">${I('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>', '#0B1A12', 20, 2.6)} COPY LINK</div>
       <div class="share-msg"><small>OR COPY A READY MESSAGE</small><p id="share-text">Join my crew on Sharko! 🦈 Let's play the next big match together: ${inviteLink()}</p><button class="copy btn-gold" onclick="PS.copyMessage()">COPY MESSAGE</button></div>`, 'tallsheet');
   }
   // Demo address book. A real phone app would ask for permission and read your contacts.
@@ -441,7 +469,7 @@
   let sugQuery = '';
   function suggestedHTML() {
     return plateSheet('SUGGESTED FRIENDS', `${back}
-      <div class="search" style="margin-top:4px">${I('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', '#A9BCC4', 20, 2.4)}<input id="sug-search" placeholder="Search suggestions" value="${escA(sugQuery)}" oninput="PS.filterSuggested(this.value)"></div>
+      <div class="search" style="margin-top:4px">${I('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', '#9DB5A6', 20, 2.4)}<input id="sug-search" maxlength="50" placeholder="Search suggestions" value="${escA(sugQuery)}" oninput="PS.filterSuggested(this.value)"></div>
       <div class="sug sh-scroll" id="sug-list">${SUGGESTED.map(personRow).join('')}</div>`, 'tallsheet');
   }
 
@@ -501,7 +529,7 @@
     openQR() { openSheet(qrHTML()); drawQR(); },
     openSuggested() { sugQuery = ''; openSheet(suggestedHTML()); },
     filterSuggested(q) {
-      sugQuery = q; const v = q.trim().toLowerCase();
+      sugQuery = q; const v = VALID.search(q);
       document.querySelectorAll('#sug-list .person').forEach((el) => { el.style.display = !v || el.dataset.q.includes(v) ? '' : 'none'; });
     },
     openEdit(focus) {
@@ -509,18 +537,16 @@
       view = 'edit'; render();
       if (editFocus) setTimeout(() => { const el = document.getElementById(`ef-${editFocus}`); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); const inp = el.querySelector('input'); if (inp) inp.focus(); } }, 60);
     },
+    useEmailHint(btn) { document.getElementById('ed-email').value = btn.dataset.v; checkEdit('email'); },
     editSet(k, v) { readEditInputs(); editDraft[k] = v; render(true); },
     saveEdit() {
-      readEditInputs(); const d = editDraft; editErrors = {};
-      if (!d.name || d.name.length < 3) editErrors.name = 'Use at least 3 characters.';
-      else if (!/^[\w.\- ]+$/.test(d.name)) editErrors.name = 'Use letters, numbers, dots or dashes.';
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) editErrors.email = 'Enter a valid email, like you@example.com.';
-      if (d.phone && !/^[+\d][\d\s-]{6,}$/.test(d.phone)) editErrors.phone = 'Use digits, spaces and dashes, like +972 50-123-4567.';
-      if (d.birthday && (Date.now() - new Date(d.birthday)) / (365.25 * 864e5) < 18) editErrors.birthday = 'You need to be 18 or older.';
-      if (Object.keys(editErrors).length) { render(true); return; }
-      STATE.details = { email: d.email, phone: d.phone, country: d.country, team: d.team, birthday: d.birthday };
+      const ids = Object.keys(EDIT_RULES); ids.forEach(checkEdit);
+      const first = ids.find((id) => editErrors[id]);
+      if (first) { const inp = document.getElementById(`ed-${first}`); inp.focus(); inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+      readEditInputs(); const d = editDraft;
+      STATE.details = { email: VALID.email(d.email).value, phone: VALID.phone(d.phone).value, birthday: VALID.birthday(d.birthday).value, country: VALID.oneOf(d.country, COUNTRIES, 'Israel'), team: VALID.oneOf(d.team, FAV_TEAM_KEYS, 'MTA') };
       save();
-      if (d.name !== userName()) APP.setUser(d.name);
+      if (VALID.clean(d.name) !== userName()) APP.setUser(d.name);
       view = 'profile'; render();
       toast('Profile saved');
     },
@@ -532,7 +558,7 @@
     saveAnimal(k) { STATE.animal = k; save(); PS.closeSheet(); render(true); toast(`${ANIMALS[k].name} the ${ANIMALS[k].kind} is your new avatar`); },
     sendReq(el, n) { sentReq.add(n); el.classList.add('sent'); el.innerHTML = '✓ SENT'; toast(`Friend request sent to ${n}`); },
     searchPeople(q) {
-      q = q.trim().toLowerCase();
+      q = VALID.search(q);
       screen().querySelectorAll('.person').forEach((el) => { el.style.display = !q || el.dataset.q.includes(q) ? '' : 'none'; });
     },
     copyCode() {
@@ -562,6 +588,11 @@
     const scr = screen();
     if (scr.classList.contains('is-active') && !scr.querySelector('.sheet')) render(true);
   });
+
+  // Edit profile: check a field after leaving it, then keep checking while it is being fixed.
+  const editId = (e) => (view === 'edit' && /^ed-(name|email|phone|birthday)$/.exec(e.target.id) || [])[1];
+  screen().addEventListener('focusout', (e) => { const id = editId(e); if (id) setTimeout(() => { if (view === 'edit' && document.activeElement !== e.target) checkEdit(id); }, 160); });
+  screen().addEventListener('input', (e) => { const id = editId(e); if (id && editErrors[id]) checkEdit(id); });
 
   render();
   checkAchievements();

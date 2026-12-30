@@ -12,7 +12,7 @@
   };
   const status = `<div class="status"><span>9:41</span><svg width="68" height="12" viewBox="0 0 68 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#fff"/><rect x="5" y="6" width="3" height="6" rx="1" fill="#fff"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#fff"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#fff"/><path d="M25 4.5a9 9 0 0 1 12 0M27.5 7a5.5 5.5 0 0 1 7 0" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="31" cy="10" r="1.4" fill="#fff"/><rect x="42.5" y=".5" width="22" height="11" rx="3" stroke="#fff" stroke-opacity=".5" fill="none"/><rect x="44.5" y="2.5" width="16" height="7" rx="1.6" fill="#fff"/></svg></div>`;
   const rays = `<div class="rays"><div class="glow"></div><i style="left:40px;width:60px;transform:rotate(18deg)"></i><i style="left:160px;width:40px;transform:rotate(12deg)"></i><i style="left:270px;width:70px;transform:rotate(8deg)"></i></div>`;
-  const balance = () => `<div class="bal"><div class="coin"><svg width="16" height="16" viewBox="0 0 24 24"><path d="m12 2 3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z" fill="#FFF4C9" stroke="#A86E17" stroke-width="1.6"/></svg></div><div><small>Balance</small><b data-bal-num>${window.APP ? APP.fmtBalance() : '1,250'}</b></div><div class="gold topup" data-action="topup">+ Top up</div>${window.LEVELS ? LEVELS.chip() : ''}</div>`;
+  const balance = () => `<div class="bal"><div class="coin"><svg width="16" height="16" viewBox="0 0 24 24"><path d="m12 2 3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z" fill="#FFF4C9" stroke="#A86E17" stroke-width="1.6"/></svg></div><div><small>Balance</small><b data-bal-num>${window.APP ? APP.fmtBalance() : '1,250'}</b></div><div class="gold topup" data-action="topup">+ Top up</div></div>`;
 
   const T = {
     LIV: ['Liverpool', '#E0414B', '#9C1520'], MCI: ['Man City', '#8FD3FF', '#3A89C9'], ARS: ['Arsenal', '#F0504F', '#B01E23'], CHE: ['Chelsea', '#3E6FD8', '#16275E'],
@@ -83,7 +83,7 @@
     const total = sel.size ? [...sel].reduce((n, k) => n + countFor(k), 0) : GROUPS.reduce((n, g) => n + g.m.length, 0);
     return `<div class="dim" onclick="RS.closeSheet()"></div><div class="sheet"><div class="plate">CHOOSE LEAGUE</div>
    <div class="close" onclick="RS.closeSheet()">${I(P.x, '#fff', 16, 3.2)}</div>
-   <div class="search">${I(P.search, '#A9BCC4', 18, 2.4)}<input id="league-search" placeholder="Search league or country" oninput="RS.searchLeagues(this.value)"></div>
+   <div class="search">${I(P.search, '#A9BCC4', 18, 2.4)}<input id="league-search" maxlength="50" placeholder="Search league or country" oninput="RS.searchLeagues(this.value)"></div>
    <div class="lg">${LEAGUES_LIST.map(([k, n, c, col]) => { const on = k === 'ALL' ? !sel.size : sel.has(k); const cnt = countFor(k); return `<div class="lgi ${on ? 'on' : ''}" data-q="${(n + ' ' + c).toLowerCase()}" onclick="RS.toggleLeague('${k}')"><div class="ico" style="background:${col}">${k}</div><div><div class="n">${n}</div>${c ? `<div class="c">${c}</div>` : ''}</div><span class="cnt">${k === 'ALL' ? '' : cnt + (cnt === 1 ? ' result' : ' results')}</span><div class="box">${I(P.check, '#fff', 14, 3.4)}</div></div>`; }).join('')}</div>
    <div class="btns"><div class="btn sec" onclick="RS.resetLeagues()">RESET</div><div class="btn pri" onclick="RS.applyLeagues()">SHOW ${total} ${total === 1 ? 'RESULT' : 'RESULTS'}</div></div></div>`;
   }
@@ -111,7 +111,7 @@
     resetLeagues() { draft.clear(); renderSheet(); },
     applyLeagues() { state.leagues = draft; draft = null; render(true); },
     searchLeagues(q) {
-      q = q.trim().toLowerCase();
+      q = VALID.search(q);
       screen().querySelectorAll('.lgi').forEach((el) => { el.style.display = !q || el.dataset.q.includes(q) ? '' : 'none'; });
     },
     pickDay(i) {

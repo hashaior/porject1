@@ -11,6 +11,7 @@
   // A new player in the demo starts at level 8, part way to 9.
   let S = { xp: startOf(8) + 140, paid: 8 };
   try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* defaults */ }
+  S = { xp: VALID.int(S.xp, 0, 1e7, startOf(8) + 140), paid: VALID.int(S.paid, 1, 1000, 8) }; // ignore damaged saved numbers
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } };
 
   const RANKS = [
@@ -42,12 +43,6 @@
       <text x="32" y="${44 - (36 - fs) / 3}" text-anchor="middle" font-family="Lilita One, sans-serif" font-size="${fs}" fill="#fff" stroke="#1B1230" stroke-width="5" paint-order="stroke" stroke-linejoin="round">${L}</text>
     </svg>`;
   }
-  // The chip next to the balance on every screen.
-  function chip() {
-    const i = info();
-    return `<button class="lvl-chip" data-action="levels" aria-label="Level ${i.level}, ${i.into} of ${i.need} XP" style="--p:${i.pct.toFixed(1)}">
-      <span class="lvl-ring"></span>${badge(i.level, 34)}</button>`;
-  }
   // The bar used on the Profile and the final whistle screen.
   function bar(i = info(), cls = '') {
     return `<div class="xp-row ${cls}">${badge(i.level, 38)}<div class="xp-main"><div class="xp-top"><b>LEVEL ${i.level}</b><span>${i.rank.title}</span><em><i data-xp-into>${i.into}</i> / ${i.need} XP</em></div>
@@ -64,8 +59,8 @@
   function add(n, from) {
     if (!n) return info();
     const before = info(); S.xp += n; const after = info(); save();
-    if (window.FX && from) FX.flyText(`+${n} XP`, from, '.lvl-chip', 'xp');
-    refresh(); listeners.forEach((fn) => fn(after, before));
+    if (window.FX && from) FX.flyText(`+${n} XP`, from, null, 'xp');
+    listeners.forEach((fn) => fn(after, before));
     for (let L = S.paid + 1; L <= after.level; L++) queue.push(L);
     S.paid = Math.max(S.paid, after.level); save();
     if (queue.length && !showing) setTimeout(next, from ? 1100 : 300);
@@ -97,47 +92,10 @@
       if (rw.boosters && window.GAME && GAME.giveBoosters) GAME.giveBoosters(rw.boosters);
       el.classList.remove('in'); el.classList.add('out');
       setTimeout(() => { el.remove(); next(); }, 380);
-      refresh();
     };
   }
   const coinIc = () => '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="10" fill="#F2B84B" stroke="#1B1230" stroke-width="2"/><circle cx="12" cy="12" r="6" fill="none" stroke="#FCE39A" stroke-width="2"/></svg>';
 
-  /* ---------- the level road (tap the chip) ---------- */
-  function road() {
-    const i = info();
-    const rows = [];
-    for (let L = Math.max(2, i.level - 1); L <= i.level + 8; L++) {
-      const rw = reward(L); const done = L <= i.level; const cur = L === i.level + 1;
-      rows.push(`<div class="road-row ${done ? 'done' : ''} ${cur ? 'cur' : ''}">${badge(L, 30)}<div class="grow">
-        <b>Level ${L}${rw.rank ? ` · <span style="color:${rw.rank.c[0]}">${rw.rank.title}</span>` : ''}</b>
-        ${cur ? `<div class="xp-bar sm"><i style="width:${i.pct}%"></i></div><small>${i.need - i.into} XP to go</small>` : `<small>${done ? 'Reached' : `${(startOf(L) - i.total).toLocaleString('en-US')} XP away`}</small>`}</div>
-        <span class="road-rw">${coinIc()} ${rw.coins}${rw.boosters ? ' + ⚡🛡️👁️' : ''}</span>${done ? '<span class="road-ok">✓</span>' : ''}</div>`);
-    }
-    const el = document.createElement('div');
-    el.className = 'lvl-sheet';
-    el.innerHTML = `<div class="lvl-scrim"></div><div class="lvl-panel">
-      <button class="lvl-x" aria-label="Close">✕</button>
-      <div class="lvl-head"><div class="woodsign"><b>LEVEL ROAD</b></div></div>
-      ${bar(i)}
-      <div class="road">${rows.join('')}</div>
-      <div class="xp-how"><h3>HOW TO EARN XP</h3>
-        <div><span>⚽</span>Play a match<b>+40</b></div>
-        <div><span>✅</span>Each right live answer<b>+15</b></div>
-        <div><span>🏆</span>Finish 1st / 2nd / 3rd<b>+100 / 60 / 30</b></div>
-        <div><span>🏴‍☠️</span>Host a lobby<b>+25</b></div>
-        <div><span>🎡</span>Spin the Lucky Wheel<b>+15</b></div>
-        <div><span>🎖️</span>Claim an achievement<b>+50</b></div></div></div>`;
-    phone().appendChild(el);
-    requestAnimationFrame(() => el.classList.add('in'));
-    sfx('open');
-    const close = () => { el.classList.remove('in'); setTimeout(() => el.remove(), 300); };
-    el.querySelector('.lvl-scrim').onclick = close; el.querySelector('.lvl-x').onclick = close;
-  }
-
-  // Redraw every chip (and any bar) after XP changes.
-  function refresh() {
-    document.querySelectorAll('.lvl-chip').forEach((c) => { c.outerHTML = chip(); });
-  }
   // Animate a bar drawn by bar() from one XP total to another (final whistle screen).
   function animateBar(root, from, to) {
     const el = typeof root === 'string' ? document.querySelector(root) : root;
@@ -156,10 +114,8 @@
     if (a.level !== b.level || from !== to) requestAnimationFrame(step);
   }
 
-  document.addEventListener('click', (e) => { if (e.target.closest('[data-action="levels"]')) road(); });
-
   window.LEVELS = {
-    info, badge, chip, bar, add, road, refresh, animateBar, reward,
+    info, badge, bar, add, animateBar, reward,
     level: () => info().level,
     onChange: (fn) => listeners.push(fn),
     // XP for a finished match: place is 0-based, of n players.
