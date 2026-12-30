@@ -65,7 +65,7 @@ i[data-icon] svg { width: 100%; height: 100%; }
   background: linear-gradient(180deg, var(--bg-top) 0%, #11301F 35%, var(--bg) 70%, #08170F 100%);
   transform-origin: center center;
 }
-.phone.framed { border-radius: 52px; box-shadow: 0 0 0 10px #03080b, 0 0 0 12px #1d3a43, 0 40px 80px rgba(0, 0, 0, 0.6); }
+.phone.framed { border-radius: 52px; box-shadow: 0 0 0 10px #03080b, 0 0 0 12px #1E3D2B, 0 40px 80px rgba(0, 0, 0, 0.6); }
 
 .statusbar {
   position: absolute; inset: 0 0 auto 0; z-index: 9; height: 64px;
@@ -105,8 +105,8 @@ i[data-icon] svg { width: 100%; height: 100%; }
 /* ---------- Balance pill (same on every screen) ---------- */
 #screen-matches .topbar { position: relative; height: 116px; }
 .balance {
-  position: absolute; top: 62px; left: 16px; z-index: 3;
-  width: 212px; height: 52px; border-radius: 26px;
+  position: absolute; top: 52px; left: 16px; z-index: 3; /* the same place as on the other screens */
+  width: 212px; height: 48px; border-radius: 26px;
   display: flex; align-items: center; padding: 0 6px;
   background: #07130D; border: 1px solid rgba(255, 255, 255, 0.07);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
@@ -234,8 +234,8 @@ i[data-icon] svg { width: 100%; height: 100%; }
 .match-card {
   display: grid; grid-template-columns: 84px minmax(0, 1fr); column-gap: 14px;
   height: 147px; padding: 11px 16px 11px 9px;
-  border-radius: 18px; background: linear-gradient(180deg, #133847 0%, #0c2632 100%);
-  border: 1px solid rgba(214, 190, 130, 0.22);
+  border-radius: 18px; background: linear-gradient(180deg, #143222 0%, #0B1F15 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 .lobby-btn {
@@ -265,8 +265,8 @@ i[data-icon] svg { width: 100%; height: 100%; }
 }
 :is(.match-card, .sheet-match) .vs {
   width: 25px; height: 19px; margin-top: 21px; border-radius: 5px; display: grid; place-items: center;
-  background: #0d1a1f; border: 1px solid rgba(233, 196, 106, 0.35);
-  font-family: var(--font-display); font-weight: 400; font-size: 10.5px; letter-spacing: 0.5px; color: #e9c46a;
+  background: #08160F; border: 1px solid rgba(198, 242, 74, 0.35);
+  font-family: var(--font-display); font-weight: 400; font-size: 10.5px; letter-spacing: 0.5px; color: #C6F24A;
 }
 :is(.match-card, .sheet-match) .score { font-family: var(--font-display); font-size: 22px; letter-spacing: 1px; color: var(--fg); margin-top: 8px; text-align: center; font-variant-numeric: tabular-nums; }
 :is(.match-card, .sheet-match) .teams:has(.score) { grid-template-columns: minmax(0, 1fr) 54px minmax(0, 1fr); }
@@ -281,14 +281,14 @@ i[data-icon] svg { width: 100%; height: 100%; }
 .filter-panel {
   position: absolute; z-index: 12; top: 240px; left: 54px; width: 319px;
   padding: 20px 18px 17px; border-radius: 20px;
-  background: linear-gradient(180deg, #164552 0%, #10353f 100%);
+  background: linear-gradient(180deg, #163826 0%, #10353f 100%);
   border: 1px solid rgba(214, 190, 130, 0.28);
   box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6);
   animation: drop 0.18s ease-out;
 }
 .filter-panel::before {
   content: ""; position: absolute; top: -7px; left: 283px; width: 12px; height: 12px;
-  background: #164552; border-left: 1px solid rgba(214, 190, 130, 0.28); border-top: 1px solid rgba(214, 190, 130, 0.28); transform: rotate(45deg);
+  background: #163826; border-left: 1px solid rgba(214, 190, 130, 0.28); border-top: 1px solid rgba(214, 190, 130, 0.28); transform: rotate(45deg);
 }
 @keyframes drop { from { opacity: 0; transform: translateY(-6px); } }
 .fp-head { display: flex; justify-content: space-between; align-items: center; height: 24px; }
@@ -350,14 +350,14 @@ i[data-icon] svg { width: 100%; height: 100%; }
 .n-ic { width: 38px; height: 38px; flex: none; border-radius: 12px; display: grid; place-items: center; border: 2px solid #1B1230; color: #1B1230; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .22); }
 .n-ic i[data-icon] { width: 20px; height: 20px; }
 .notif.invite .n-ic { background: linear-gradient(180deg, #C9A2FF, #6A3FB5); color: #fff; }
-.notif.win .n-ic { background: linear-gradient(180deg, #E4FF8A, #8FC21F); }
-.notif.deal .n-ic { background: linear-gradient(180deg, #9FE3A6, #3F8C5A); color: #fff; }
+.notif.win .n-ic { background: linear-gradient(180deg, #D8FA74,#AEDD36); }
+.notif.deal .n-ic { background: linear-gradient(180deg, #3B8557,#20553A); color: #fff; }
 .n-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .n-txt b { font-size: 13px; font-weight: 800; color: #fff; }
 .n-txt small { font-size: 11px; font-weight: 600; color: #A9BCC4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .n-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
 .n-side time { font-size: 10.5px; font-weight: 700; color: #7F95A0; }
-.n-side em { font: 11px 'Lilita One', sans-serif; font-style: normal; letter-spacing: .05em; color: #0B1A12; padding: 2px 8px; border-radius: 8px; border: 2px solid #1B1230; background: linear-gradient(180deg, #E4FF8A, #8FC21F); }
+.n-side em { font: 11px 'Lilita One', sans-serif; font-style: normal; letter-spacing: .05em; color: #0B1A12; padding: 2px 8px; border-radius: 8px; border: 2px solid #1B1230; background: linear-gradient(180deg, #D8FA74,#AEDD36); }
 .n-chev { font-style: normal; font-weight: 800; color: #4F6873; font-size: 16px; }
 
 /* ---------- Shared window (same look as the Profile/Results sheets: wood plate, red X, ink outlines) ---------- */
@@ -399,7 +399,7 @@ i[data-icon] svg { width: 100%; height: 100%; }
 .ds-big {
   width: 100%; height: 56px; margin-top: 16px; border-radius: 18px; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
   border: 2.5px solid #1B1230; font: 19px 'Lilita One', sans-serif; letter-spacing: .05em; color: #0B1A12;
-  background: linear-gradient(180deg, #E4FF8A, #C6F24A 55%, #8FC21F); box-shadow: inset 0 -5px 0 rgba(95,130,20, .65), inset 0 2px 0 rgba(255, 255, 255, .55), 0 4px 0 rgba(0, 0, 0, .35);
+  background: linear-gradient(180deg, #D8FA74,#C6F24A 55%,#AEDD36); box-shadow: inset 0 -5px 0 rgba(95,130,20, .65), inset 0 2px 0 rgba(255, 255, 255, .55), 0 4px 0 rgba(0, 0, 0, .35);
 }
 .ds-big i[data-icon] { width: 20px; height: 20px; }
 .ds-big:active { transform: translateY(2px); }
@@ -407,7 +407,7 @@ i[data-icon] svg { width: 100%; height: 100%; }
 .sheet-match { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .ds-stakes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
 .ds-stake { height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 4px; font: 15px 'Lilita One', sans-serif; color: #E6EEF1; background: rgba(5,16,10, .7); border: 2px solid rgba(255, 255, 255, .1); }
-.ds-stake.on { color: #0B1A12; border-color: #1B1230; background: linear-gradient(180deg, #E4FF8A, #8FC21F); box-shadow: inset 0 -3px 0 rgba(95,130,20, .6); }
+.ds-stake.on { color: #0B1A12; border-color: #1B1230; background: linear-gradient(180deg, #D8FA74,#AEDD36); box-shadow: inset 0 -3px 0 rgba(95,130,20, .6); }
 .ds-crew { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 6px; }
 .ds-mate { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 800; color: #A9BCC4; cursor: pointer; min-width: 0; }
 .ds-mate > span:last-child { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -463,3 +463,6 @@ i[data-icon] svg { width: 100%; height: 100%; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* A Wardrobe item picture fills its box and keeps its shape. */
+.cos { display: block; width: 100%; height: 100%; max-width: none; object-fit: contain; pointer-events: none; user-select: none; }

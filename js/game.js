@@ -168,6 +168,7 @@
   const BKEY = 'sharko.boosters.v1';
   let inv = { dd: 2, shield: 2, peek: 2 };
   try { Object.assign(inv, JSON.parse(localStorage.getItem(BKEY) || '{}')); } catch (e) { /* defaults */ }
+  Object.keys(inv).forEach((k) => { inv[k] = VALID.int(inv[k], 0, 9999, 0); }); // ignore damaged saved numbers
   const saveInv = () => { try { localStorage.setItem(BKEY, JSON.stringify(inv)); } catch (e) { /* ignore */ } };
   let armed = null; // { q: question id, k: 'dd' | 'shield' } until you answer
   const peeked = {}; // question id -> true
@@ -639,7 +640,7 @@
       $('#gm-tab').innerHTML = `<div class="chat card"><div class="chat-list" id="lb-chat">${h.chatHTML()}</div>
         <div class="quick">${h.QUICK.map((x) => `<button onclick="LOBBY.quick(this)">${x}</button>`).join('')}</div>
         <form class="chat-in" id="lb-form"><input id="lb-input" maxlength="140" placeholder="Message your crew…" autocomplete="off"><button type="submit" aria-label="Send">${h.I(h.P.send, '#2B1A04', 20, 2.6)}</button></form></div>`;
-      $('#lb-form').onsubmit = (e) => { e.preventDefault(); const inp = $('#lb-input'); h.send(inp.value); inp.value = ''; };
+      $('#lb-form').onsubmit = (e) => { e.preventDefault(); const inp = $('#lb-input'); if (h.send(inp.value)) inp.value = ''; };
       h.scrollChat();
     }
   }

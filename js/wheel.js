@@ -4,13 +4,13 @@
 
   // Clockwise from the top. weight = relative chance.
   const SLICES = [
-    { coins: 50, color: ['#8AD6CB', '#3F8C85'], weight: 22 },
-    { coins: 0, label: 'NO LUCK', color: ['#2C3E47', '#16232A'], weight: 16 },
+    { coins: 50, color: ['#9BE07A', '#2F8A4E'], weight: 22 },
+    { coins: 0, label: 'NO LUCK', color: ['#1D3A2A', '#0C1E15'], weight: 16 },
     { coins: 100, color: ['#C9A2FF', '#6A3FB5'], weight: 14 },
-    { coins: 0, label: 'SO CLOSE', color: ['#2C3E47', '#16232A'], weight: 16 },
-    { coins: 25, color: ['#8AD6CB', '#3F8C85'], weight: 22 },
+    { coins: 0, label: 'SO CLOSE', color: ['#1D3A2A', '#0C1E15'], weight: 16 },
+    { coins: 25, color: ['#9BE07A', '#2F8A4E'], weight: 22 },
     { coins: 250, color: ['#FF7A7F', '#C9303A'], weight: 6 },
-    { coins: 0, label: 'NO LUCK', color: ['#2C3E47', '#16232A'], weight: 16 },
+    { coins: 0, label: 'NO LUCK', color: ['#1D3A2A', '#0C1E15'], weight: 16 },
     { coins: 500, label: 'JACKPOT', color: ['#FCE39A', '#DB952F'], weight: 2 },
   ];
   const N = SLICES.length; const SEG = 360 / N;

@@ -3,7 +3,7 @@
   'use strict';
 
   const $ = (s, r = document) => r.querySelector(s);
-  const I = (p, c = '#A9BCC4', s = 20, w = 2.2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+  const I = (p, c = '#9DB5A6', s = 20, w = 2.2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   const P = {
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
     lock: '<rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
@@ -25,6 +25,8 @@
   const KEY = 'sharko.auth.v1';
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { /* ignore */ }
+  if (!saved || typeof saved !== 'object') saved = {};
+  const escA = (v) => VALID.clean(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* ignore */ } };
 
   const phone = () => $('#phone');
@@ -73,7 +75,7 @@
 
   /* ---------- Sign in ---------- */
   function login() {
-    const shark = window.PS && PS.animal ? PS.animal(saved.animal || 'shark') : '';
+    const shark = window.PS && PS.animal ? PS.animal(VALID.oneOf(saved.animal, CREW, 'shark')) : '';
     const bubbles = Array.from({ length: 12 }, (_, i) => {
       const size = 6 + ((i * 7) % 14);
       return `<b style="left:${(i * 37) % 100}%;width:${size}px;height:${size}px;animation-duration:${7 + (i % 5) * 1.6}s;animation-delay:-${(i * 1.3) % 9}s"></b>`;
@@ -89,42 +91,50 @@
         <form class="login-form" id="login-form" novalidate>
           <div class="plate">WELCOME BACK!</div>
           <div class="field"><label for="li-name">Captain name or email</label>
-            <div class="input">${I(P.user)}<input id="li-name" autocomplete="username" placeholder="CaptainOr" value="${saved.remember && saved.name ? saved.name.replace(/"/g, '&quot;') : ''}"></div>
-            <div class="err" id="li-name-err"></div></div>
+            <div class="input">${I(P.user)}<input id="li-name" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="CaptainOr" aria-describedby="li-name-err" value="${saved.remember && saved.name ? escA(saved.name) : ''}"></div>
+            <div class="err" id="li-name-err" role="alert"></div></div>
           <div class="field"><label for="li-pass">Password</label>
-            <div class="input">${I(P.lock)}<input id="li-pass" type="password" autocomplete="current-password" placeholder="••••••••"><button type="button" class="eye" data-eye="li-pass" aria-label="Show password">${I(P.eye)}</button></div>
-            <div class="err" id="li-pass-err"></div></div>
+            <div class="input">${I(P.lock)}<input id="li-pass" type="password" autocomplete="current-password" placeholder="••••••••" aria-describedby="li-pass-err li-pass-caps"><button type="button" class="eye" data-eye="li-pass" aria-label="Show password">${I(P.eye)}</button></div>
+            <div class="caps" id="li-pass-caps" hidden>⇪ Caps Lock is on</div><div class="err" id="li-pass-err" role="alert"></div></div>
           <div class="row-between">
             <label class="check"><input type="checkbox" id="li-remember" ${saved.remember !== false ? 'checked' : ''}>Remember me</label>
             <button type="button" class="link" id="li-forgot">Forgot password?</button>
           </div>
-          <button class="bigbtn" type="submit" id="li-go">${I(P.anchor, '#2B1A04', 22, 2.8)} SET SAIL</button>
+          <button class="bigbtn" type="submit" id="li-go">${I(P.anchor, '#0B1A12', 22, 2.8)} SET SAIL</button>
           <div class="divider">or</div>
           <div class="alt">
             <button type="button" class="altbtn teal" id="li-phone">${I(P.phone, '#fff', 18, 2.6)} PHONE</button>
-            <button type="button" class="altbtn purple" id="li-guest">${I(P.swords, '#fff', 18, 2.6)} GUEST</button>
+            <button type="button" class="altbtn purple" id="li-guest">${I(P.swords, '#C6F24A', 18, 2.6)} GUEST</button>
           </div>
         </form>
         <div class="switch-line">New to the crew? <button type="button" class="link" id="li-signup">Create account ›</button></div>
       </div>`);
     wireEyes(el);
-    $('#li-forgot', el).onclick = () => toast('Reset link sent to your email (demo)');
+    const form = liveForm(el, {
+      'li-name': (v) => VALID.login(v).error,
+      'li-pass': (v) => VALID.loginPassword(v).error,
+    });
+    // The answer is the same whether or not the account exists, so nobody can use it to look up emails.
+    const resetLimit = VALID.limiter(3, 60000);
+    $('#li-forgot', el).onclick = () => {
+      const r = VALID.email($('#li-name', el).value);
+      if (r.error) { form.fail('li-name', 'Enter your email here first, then tap "Forgot password?".'); return; }
+      const wait = resetLimit();
+      if (wait) { form.fail('li-name', `Too many tries. Wait ${Math.ceil(wait / 1000)} seconds.`); return; }
+      form.fail('li-name', '', false);
+      toast('If this email has an account, a reset link is on its way (demo)');
+    };
     $('#li-phone', el).onclick = () => toast('Phone sign-in is not part of this demo');
-    $('#li-guest', el).onclick = () => enter(APP.userName(), 'Sailing as a guest');
+    $('#li-guest', el).onclick = () => { if (!form.sent()) enter(APP.userName(), 'Sailing as a guest'); };
     $('#li-signup', el).onclick = () => signup();
     $('#login-form', el).onsubmit = (e) => {
       e.preventDefault();
-      const name = $('#li-name', el).value.trim();
-      const pass = $('#li-pass', el).value;
-      const errs = {
-        'li-name': !name ? 'Enter your captain name or email.' : '',
-        'li-pass': !pass ? 'Enter your password.' : pass.length < 4 ? 'Password is at least 4 characters.' : '',
-      };
-      if (!showErrors(el, errs)) return;
+      if (form.sent() || !form.check()) return;
+      const name = VALID.login($('#li-name', el).value).value;
       const remember = $('#li-remember', el).checked;
-      const display = name.includes('@') ? name.split('@')[0] : name;
-      store({ ...saved, name, remember });
-      busy($('#li-go', el), 'BOARDING…', () => enter(display.slice(0, 16), `Welcome back, ${display.slice(0, 16)}!`));
+      const display = VALID.displayName(name);
+      store({ ...saved, name: remember ? name : '', remember });
+      form.busy($('#li-go', el), 'BOARDING…', () => enter(display, `Welcome back, ${display}!`));
     };
   }
 
@@ -133,11 +143,12 @@
   const CREW = ['shark', 'octopus', 'turtle', 'crab', 'puffer'];
   function signup() {
     const su = { animal: 'shark', team: 'MTA' };
+    const range = VALID.birthdayRange();
     const avatar = (k) => (window.PS && PS.animal ? PS.animal(k) : '');
     const kind = (k) => { const a = window.PS && PS.animalInfo ? PS.animalInfo(k) : null; return a ? (a.kind === 'Pufferfish' ? 'Puffer' : a.kind) : k; };
     const el = show('auth-signup', `<img class="auth-bg" src="${BG}" alt="">
       <div class="su-scroll">${status}
-        <div class="su-top"><button type="button" class="iconbtn" id="su-back" aria-label="Back to sign in">${I(P.back, '#F6D58A', 24, 2.6)}</button></div>
+        <div class="su-top"><button type="button" class="iconbtn" id="su-back" aria-label="Back to sign in">${I(P.back, '#D6F57A', 24, 2.6)}</button></div>
         <div class="woodsign"><b>JOIN THE CREW</b></div>
         <div class="bonus"><div class="chest">${I(P.chest, '#FCE39A', 24, 2.2)}</div><div><b>WELCOME BONUS +500</b><small>Free coins when you create your account</small></div></div>
 
@@ -148,22 +159,22 @@
           <div class="su-sec">YOUR DETAILS</div>
           <div class="su-card">
             <div class="field"><label for="su-name">Captain name</label>
-              <div class="input">${I(P.user)}<input id="su-name" maxlength="16" autocomplete="nickname" placeholder="e.g. CaptainOr"></div><div class="err" id="su-name-err"></div></div>
+              <div class="input">${I(P.user)}<input id="su-name" maxlength="16" autocomplete="nickname" autocapitalize="none" spellcheck="false" placeholder="e.g. CaptainOr" aria-required="true" aria-describedby="su-name-err"></div><div class="err" id="su-name-err" role="alert"></div></div>
             <div class="field"><label for="su-email">Email</label>
-              <div class="input">${I(P.mail)}<input id="su-email" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="err" id="su-email-err"></div></div>
+              <div class="input">${I(P.mail)}<input id="su-email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="you@example.com" aria-required="true" aria-describedby="su-email-err su-email-hint"></div><div class="err" id="su-email-err" role="alert"></div><button type="button" class="hint" id="su-email-hint" hidden></button></div>
             <div class="field"><label for="su-pass">Password</label>
-              <div class="input">${I(P.lock)}<input id="su-pass" type="password" autocomplete="new-password" placeholder="At least 6 characters"><button type="button" class="eye" data-eye="su-pass" aria-label="Show password">${I(P.eye)}</button></div>
-              <div class="strength" id="su-strength"><i></i><i></i><i></i><i></i><span></span></div><div class="err" id="su-pass-err"></div></div>
+              <div class="input">${I(P.lock)}<input id="su-pass" type="password" autocomplete="new-password" placeholder="At least 8 characters" aria-required="true" aria-describedby="su-pass-err su-rules su-pass-caps"><button type="button" class="eye" data-eye="su-pass" aria-label="Show password">${I(P.eye)}</button></div>
+              <div class="strength" id="su-strength"><i></i><i></i><i></i><i></i><span></span></div><ul class="rules" id="su-rules"></ul><div class="caps" id="su-pass-caps" hidden>⇪ Caps Lock is on</div><div class="err" id="su-pass-err" role="alert"></div></div>
             <div class="field"><label for="su-bday">Birthday</label>
-              <div class="input">${I(P.cake)}<input id="su-bday" type="date"></div><div class="err" id="su-bday-err"></div></div>
+              <div class="input">${I(P.cake)}<input id="su-bday" type="date" autocomplete="bday" min="${range.min}" max="${range.max}" aria-required="true" aria-describedby="su-bday-err"></div><div class="err" id="su-bday-err" role="alert"></div></div>
           </div>
 
           <div class="su-sec">FAVORITE TEAM</div>
           <div class="su-teams" id="su-teams"></div>
 
-          <label class="check terms"><input type="checkbox" id="su-terms"><span>I am 18 or older and agree to the Terms and Privacy Policy</span></label>
-          <div class="err" id="su-terms-err" style="margin:6px 20px 0"></div>
-          <button class="bigbtn su-cta" type="submit" id="su-go">${I(P.check, '#2B1A04', 22, 3.2)} CREATE ACCOUNT</button>
+          <label class="check terms"><input type="checkbox" id="su-terms" aria-describedby="su-terms-err"><span>I am 18 or older and agree to the Terms and Privacy Policy</span></label>
+          <div class="err" id="su-terms-err" role="alert" style="margin:6px 20px 0"></div>
+          <button class="bigbtn su-cta" type="submit" id="su-go">${I(P.check, '#0B1A12', 22, 3.2)} CREATE ACCOUNT</button>
           <div class="switch-line">Already in the crew? <button type="button" class="link" id="su-login">Sign in ›</button></div>
         </form>
       </div>`);
@@ -178,24 +189,26 @@
     $('#su-teams', el).onclick = (e) => { const c = e.target.closest('.su-team'); if (c) { su.team = c.dataset.k; renderTeams(); } };
     $('#su-back', el).onclick = () => hide('auth-signup');
     $('#su-login', el).onclick = () => hide('auth-signup');
-    $('#su-pass', el).oninput = (e) => strength(el, e.target.value);
+    const val = (id) => $(`#${id}`, el).value;
+    const about = () => ({ name: val('su-name'), email: val('su-email') });
+    const form = liveForm(el, {
+      'su-name': (v) => VALID.name(v).error,
+      'su-email': (v) => VALID.email(v).error,
+      'su-pass': (v) => VALID.password(v, about()).error,
+      'su-bday': (v, inp) => (inp.validity.badInput ? 'Enter your full birthday.' : VALID.birthday(v).error),
+      'su-terms': (v, inp) => (inp.checked ? '' : 'Accept the terms to continue.'),
+    }, (id) => {
+      if (id === 'su-email') $('#su-email-hint', el).hidden = true; // comes back after leaving the field
+      if (id !== 'su-bday' && id !== 'su-terms') { strength(el, val('su-pass'), about()); if (id !== 'su-pass') form.recheck('su-pass'); }
+    });
+    strength(el, '', {});
+    $('#su-email', el).addEventListener('blur', () => setTimeout(() => { if (el.isConnected) emailHint(el); }, 160));
+    $('#su-email-hint', el).onclick = (e) => { $('#su-email', el).value = e.currentTarget.dataset.v; form.changed('su-email'); };
     $('#su-form', el).onsubmit = (e) => {
       e.preventDefault();
-      const name = $('#su-name', el).value.trim();
-      const email = $('#su-email', el).value.trim();
-      const pass = $('#su-pass', el).value;
-      const bday = $('#su-bday', el).value;
-      const age = bday ? (Date.now() - new Date(bday)) / (365.25 * 864e5) : 0;
-      const errs = {
-        'su-name': !name ? 'Pick a captain name.' : name.length < 3 ? 'Use at least 3 characters.' : !/^[\w.\- ]+$/.test(name) ? 'Use letters, numbers, dots or dashes.' : '',
-        'su-email': !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'Enter a valid email, like you@example.com.' : '',
-        'su-pass': pass.length < 6 ? 'Password needs at least 6 characters.' : '',
-        'su-bday': !bday ? 'Enter your birthday.' : age < 18 ? 'You need to be 18 or older to join.' : '',
-        'su-terms': !$('#su-terms', el).checked ? 'Accept the terms to continue.' : '',
-      };
-      if (!showErrors(el, errs)) return;
-      store({ name, remember: true });
-      busy($('#su-go', el), 'CREATING…', () => {
+      if (form.sent() || !form.check()) return;
+      const name = VALID.name(val('su-name')).value;
+      form.busy($('#su-go', el), 'CREATING…', () => {
         if (window.PS && PS.setAnimal) PS.setAnimal(su.animal);
         store({ name, remember: true, animal: su.animal });
         APP.addCoins(500);
@@ -217,32 +230,59 @@
       };
     });
   }
-  function showErrors(el, errs) {
-    let first = null;
-    Object.entries(errs).forEach(([id, msg]) => {
-      const e = $(`#${id}-err`, el); if (e) e.textContent = msg;
-      const box = $(`#${id}`, el).closest('.input'); if (box) box.classList.toggle('bad', !!msg);
-      if (msg && !first) first = id;
+  // Checks fields while people fill them in. An error shows only after leaving a field (not while still typing in it)
+  // and goes away as soon as the text is fixed. rules: { inputId: (value, input) => error text or '' }
+  function liveForm(el, rules, onChange) {
+    const seen = new Set(); let sending = false;
+    const inp = (id) => $(`#${id}`, el);
+    const paint = (id, msg) => {
+      const i = inp(id); const e = $(`#${id}-err`, el); const box = i.closest('.input');
+      if (e.textContent !== msg) e.textContent = msg;
+      i.setAttribute('aria-invalid', String(!!msg));
+      if (box) { box.classList.toggle('bad', !!msg); box.classList.toggle('ok', !msg && seen.has(id) && !!i.value); }
+    };
+    const test = (id) => { const msg = rules[id](inp(id).value, inp(id)); paint(id, msg); return msg; };
+    const changed = (id) => { if (seen.has(id)) test(id); if (onChange) onChange(id); };
+    Object.keys(rules).forEach((id) => {
+      const i = inp(id);
+      i.addEventListener(i.type === 'checkbox' ? 'change' : 'input', () => changed(id));
+      // A short wait, so a new error line does not push a button away while it is being clicked.
+      i.addEventListener('blur', () => { if (i.value && i.type !== 'checkbox') setTimeout(() => { if (i.isConnected && !sending && document.activeElement !== i) { seen.add(id); test(id); } }, 160); });
+      const caps = $(`#${id}-caps`, el);
+      if (caps) {
+        const look = (e) => { if (e.getModifierState) caps.hidden = !e.getModifierState('CapsLock'); };
+        i.addEventListener('keydown', look); i.addEventListener('keyup', look); i.addEventListener('blur', () => { caps.hidden = true; });
+      }
     });
-    if (first) { const f = $(`#${first}`, el); f.focus(); f.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
-    return !first;
+    const focus = (id) => { inp(id).focus(); inp(id).scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+    return {
+      changed,
+      recheck: (id) => { if (seen.has(id)) test(id); },
+      // Checks everything and goes to the first problem.
+      check() {
+        const wrong = Object.keys(rules).filter((id) => { seen.add(id); return test(id); });
+        if (wrong.length) focus(wrong[0]);
+        return !wrong.length;
+      },
+      fail(id, msg, go = true) { seen.add(id); paint(id, msg); if (go) focus(id); },
+      // True once the form was sent, so a double click or Enter cannot send it twice.
+      sent: () => sending,
+      busy(btn, label, done) {
+        sending = true; btn.classList.add('busy'); btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = label;
+        setTimeout(done, 700);
+      },
+    };
   }
-  function strength(el, v) {
-    let s = 0;
-    if (v.length >= 6) s++;
-    if (v.length >= 10) s++;
-    if (/[A-Z]/.test(v) && /[a-z]/.test(v)) s++;
-    if (/\d/.test(v) && /[^\w]/.test(v)) s++;
-    const colors = ['#E5484D', '#FF9A3C', '#F2C14E', '#4ADE80'];
-    const labels = ['Weak', 'Okay', 'Good', 'Strong'];
-    const bars = el.querySelectorAll('#su-strength i');
-    bars.forEach((b, i) => { b.style.background = v && i < Math.max(1, s) ? colors[Math.max(0, s - 1)] : ''; });
-    $('#su-strength span', el).textContent = v ? labels[Math.max(0, s - 1)] : '';
+  function emailHint(el) {
+    const b = $('#su-email-hint', el); const fix = VALID.emailSuggestion($('#su-email', el).value);
+    b.hidden = !fix; b.dataset.v = fix; b.textContent = fix ? `Did you mean ${fix}?` : '';
   }
-  function busy(btn, label, done) {
-    btn.classList.add('busy');
-    btn.textContent = label;
-    setTimeout(done, 700);
+  function strength(el, v, about) {
+    const s = VALID.passwordScore(v, about);
+    const colors = ['', '#E5484D', '#FF9A3C', '#F2C14E', '#4ADE80'];
+    el.querySelectorAll('#su-strength i').forEach((b, i) => { b.style.background = i < s ? colors[s] : ''; });
+    $('#su-strength span', el).textContent = ['', 'Weak', 'Okay', 'Good', 'Strong'][s];
+    $('#su-rules', el).innerHTML = VALID.passwordChecks(v, about).map((c) => `<li class="${c.ok ? 'ok' : ''}">${I(c.ok ? P.check : '<circle cx="12" cy="12" r="8"/>', c.ok ? '#8BEB6E' : '#7F95A0', 13, 3)}<span>${c.label}</span></li>`).join('');
   }
   function enter(name, msg) {
     APP.setUser(name);

@@ -61,7 +61,7 @@
     <div class="search-row">
       <label class="search">
         <i data-icon="search"></i>
-        <input id="search-input" type="search" placeholder="Search team, league or stadium" autocomplete="off">
+        <input id="search-input" type="search" placeholder="Search team, league or stadium" autocomplete="off" maxlength="50">
       </label>
       <button class="btn-gold filter-btn" id="filter-btn" aria-label="Filters" aria-expanded="false"><i data-icon="sliders"></i><span class="filter-count" id="filter-count" hidden></span></button>
     </div>
@@ -106,6 +106,7 @@
 </div>
 
 <script src="assets/vendor/qrcode.js"></script>
+<script src="js/validate.js"></script>
 <script src="js/data.js"></script>
 <script src="js/stats.js"></script>
 <script src="js/levels.js"></script>
