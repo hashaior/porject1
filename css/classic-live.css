@@ -7,7 +7,7 @@
 #screen-lobby.classic .rays{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #screen-lobby.classic .rays i{position:absolute;top:-40px;height:560px;background:linear-gradient(180deg,rgba(220,255,220,.11),rgba(220,255,220,0));transform-origin:top}
 #screen-lobby.classic .rays .glow{position:absolute;left:-60px;top:-140px;width:520px;height:360px;border-radius:50%;background:radial-gradient(closest-side,rgba(90,180,110,.38),rgba(90,180,110,0))}
-#screen-lobby.classic .scroll{position:absolute;inset:0;overflow-y:auto;padding-bottom:120px;scrollbar-width:none}
+#screen-lobby.classic .scroll{position:absolute;inset:0;overflow-y:auto;padding-bottom:158px;scrollbar-width:none}
 #screen-lobby.classic .scroll::-webkit-scrollbar{display:none}
 #screen-lobby.classic .status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 30px;font-weight:700;font-size:15px;position:relative;z-index:2}
 #screen-lobby.classic .topbar{display:flex;justify-content:space-between;align-items:center;padding:8px 16px 0;position:relative;z-index:2}
@@ -421,7 +421,7 @@
 #screen-lobby.classic .q-extra{ display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
 #screen-lobby.classic .q-extra span{ padding: 3px 9px; border-radius: 9px; font: 12px 'Lilita One', sans-serif; letter-spacing: .04em; color: #FCE39A; background: rgba(0, 0, 0, .35); border: 1.5px solid rgba(242, 184, 75, .35); }
 #screen-lobby.classic .lr-fire{ margin-left: 6px; font-style: normal; font: 12px 'Lilita One', sans-serif; color: #FF9A5B; }
-#screen-lobby.classic .host{ display: block; width: 52px; height: 52px; flex: none; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .45)); }
+#screen-lobby.classic .host:not(.tag) { display: block; width: 52px; height: 52px; flex: none; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .45)); }
 #screen-lobby.classic .qcard:not(.idle) .host{ position: absolute; top: -18px; right: -6px; width: 58px; height: 58px; }
 #screen-lobby.classic .host.idle{ animation: fx-host-bob 2.6s ease-in-out infinite; }
 #screen-lobby.classic .host.happy{ animation: fx-host-jump .7s cubic-bezier(.3, 1.6, .5, 1) 3; }

@@ -527,7 +527,7 @@
     if (!p.picks) {
       return `<div class="pk-card todo" onclick="GAME.openPicks()">
         <div class="pk-ic">${h.I('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>', '#2B1A04', 26, 2.4)}</div>
-        <div class="pk-txt"><b>MAKE YOUR PICKS</b><small>5 quick questions before kick-off · up to ${MAX_PICKS} pts</small></div><span class="pk-go">›</span></div>
+        <div class="pk-txt"><b>MAKE YOUR PICKS</b><small>5 quick questions · up to ${MAX_PICKS} pts</small></div><span class="pk-go">›</span></div>
         <p class="pk-crew">${ready}/${n} of your crew locked in their picks</p>`;
     }
     const lbl = (pk) => { const v = p.picks[pk.id]; if (pk.score) return v.replace('-', '–'); const o = pk.opts.find((x) => x[0] === v); return fill(o[1]); };

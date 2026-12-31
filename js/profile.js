@@ -211,7 +211,7 @@
 
   <div class="sec"><h2>MY DETAILS</h2><span class="link" style="display:flex;gap:4px;align-items:center" onclick="PS.openEdit()">${I(P.pencil, '#D6F57A', 13, 2.6)} Edit</span></div>
   <div class="card details">
-    ${[['at', 'Username', '@' + handle(), 'name'], ['mail', 'Email', STATE.details.email, 'email'], ['phone', 'Phone', STATE.details.phone || 'Not set', 'phone'], ['globe', 'Country', STATE.details.country, 'country'], ['shirt', 'Favorite team', teamLabel(STATE.details.team), 'team'], ['cake', 'Birthday', fmtBirthday(STATE.details.birthday), 'birthday']].map(([i, k, v, f]) => `<div class="drow" onclick="PS.openEdit('${f}')"><div class="di">${I(P[i], '#D6F57A', 17, 2.2)}</div><div class="grow"><div class="k">${k}</div><div class="v">${escA(v)}</div></div><span class="chev">›</span></div>`).join('')}
+    ${[['at', 'Username', '@' + handle(), 'name'], ['mail', 'Email', STATE.details.email || 'Not set', 'email'], ['phone', 'Phone', STATE.details.phone || 'Not set', 'phone'], ['globe', 'Country', STATE.details.country, 'country'], ['shirt', 'Favorite team', teamLabel(STATE.details.team), 'team'], ['cake', 'Birthday', fmtBirthday(STATE.details.birthday), 'birthday']].map(([i, k, v, f]) => `<div class="drow" onclick="PS.openEdit('${f}')"><div class="di">${I(P[i], '#D6F57A', 17, 2.2)}</div><div class="grow"><div class="k">${k}</div><div class="v">${escA(v)}</div></div><span class="chev">›</span></div>`).join('')}
   </div>
 
   <div class="sec"><h2>ACHIEVEMENTS <span class="chip">${ach.filter((x) => x.done).length}/${ach.length}</span></h2><span class="link" onclick="PS.openAchievements()">See all ›</span></div>
@@ -361,7 +361,8 @@
   /* ============ EDIT PROFILE ============ */
   let editDraft = null; let editFocus = null; let editErrors = {};
   // The same rules as sign up. The phone may stay empty.
-  const EDIT_RULES = { name: VALID.name, email: VALID.email, phone: VALID.phone, birthday: VALID.birthday };
+  const free = (rule, msg) => (v) => { const r = rule(v); return !r.error && SESSION.taken(r.value) ? { value: r.value, error: msg } : r; };
+  const EDIT_RULES = { name: free(VALID.name, 'This captain name is taken.'), email: free(VALID.email, 'Another captain uses this email.'), phone: VALID.phone, birthday: VALID.birthday };
   const checkEdit = (id) => {
     const inp = document.getElementById(`ed-${id}`); if (!inp) return;
     // A name you already have stays allowed, even if the rules for new names got stricter.
@@ -547,6 +548,7 @@
       STATE.details = { email: VALID.email(d.email).value, phone: VALID.phone(d.phone).value, birthday: VALID.birthday(d.birthday).value, country: VALID.oneOf(d.country, COUNTRIES, 'Israel'), team: VALID.oneOf(d.team, FAV_TEAM_KEYS, 'MTA') };
       save();
       if (VALID.clean(d.name) !== userName()) APP.setUser(d.name);
+      SESSION.update(userName(), STATE.details.email);
       view = 'profile'; render();
       toast('Profile saved');
     },
