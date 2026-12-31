@@ -59,7 +59,8 @@ i[data-icon] svg { width: 100%; height: 100%; }
 
 /* ---------- Phone canvas ---------- */
 .phone {
-  position: relative; flex: none;
+  /* Pinned to the middle of the window: a window shorter than 844px must not push the phone down or scroll it. */
+  position: fixed; top: 50%; left: 50%; margin: -422px 0 0 -195px;
   width: 390px; height: 844px;
   overflow: hidden; isolation: isolate;
   background: linear-gradient(180deg, var(--bg-top) 0%, #11301F 35%, var(--bg) 70%, #08170F 100%);
