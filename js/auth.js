@@ -299,5 +299,15 @@
 
   // The page reloaded to change player: go straight in, without the loading and sign-in screens again.
   const hello = SESSION.arrived();
-  if (hello) { enter(APP.userName(), hello.msg); if (hello.bonus) setTimeout(() => APP.addCoins(hello.bonus), 500); } else loading();
+  const page = document.documentElement.classList;
+  if (hello) {
+    const slow = new Promise((ok) => setTimeout(ok, 2500)); // never keep the player waiting for a slow picture
+    APP.setUser(APP.userName()); APP.go('home');
+    const pictures = Promise.all([...document.querySelectorAll('#screen-home img')].map((img) => img.decode().catch(() => {}))); // only what Home shows
+    Promise.race([Promise.all([pictures, document.fonts ? document.fonts.ready : null]), slow]).then(() => {
+      page.add('ready'); setTimeout(() => page.remove('boarding', 'ready'), 350);
+      enter(APP.userName(), hello.msg);
+      if (hello.bonus) setTimeout(() => APP.addCoins(hello.bonus), 500);
+    });
+  } else { page.remove('boarding'); loading(); }
 })();
