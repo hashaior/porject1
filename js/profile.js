@@ -368,7 +368,9 @@
   let editDraft = null; let editFocus = null; let editErrors = {};
   // The same rules as sign up. The phone may stay empty.
   const free = (rule, msg) => (v) => { const r = rule(v); return !r.error && !SRV.on() && SESSION.taken(r.value) ? { value: r.value, error: msg } : r; };
-  const EDIT_RULES = { name: free(VALID.name, 'This captain name is taken.'), email: (v) => (SRV.on() && SRV.me().guest && !VALID.clean(v) ? { value: '', error: '' } : free(VALID.email, 'Another captain uses this email.')(v)), phone: VALID.phone, birthday: VALID.birthday };
+  const EDIT_RULES = { name: free(VALID.name, 'This captain name is taken.'), email: (v) => (SRV.on() && SRV.me().guest && !VALID.clean(v) ? { value: '', error: '' } : free(VALID.email, 'Another captain uses this email.')(v)), phone: VALID.phone,
+    // A guest did not give a birthday; only a real account needs one.
+    birthday: (v) => (SRV.on() && SRV.me().guest && !v ? { value: '', error: '' } : VALID.birthday(v)) };
   const checkEdit = (id) => {
     const inp = document.getElementById(`ed-${id}`); if (!inp) return;
     // A name you already have stays allowed, even if the rules for new names got stricter.

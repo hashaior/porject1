@@ -145,16 +145,17 @@
 
   // Do something, then show the new state. Returns the answer, or null after telling the player what went wrong.
   let acting = 0;
+  const busy = (on) => document.getElementById('phone').classList.toggle('srv-busy', on); // buttons fade while waiting
   async function act(fn, args, { from, lobby: withLobby = false } = {}) {
     if (acting) return null; // a double tap
-    acting++;
+    acting++; busy(true);
     try {
       const r = await rpc(fn, args);
       lobbySeen = lobbySeq + 1; appSeen = appSeq + 1; // whatever is on its way is older than this
       lobbySeq++; appSeq++;
       await Promise.all([refresh({ from }), withLobby ? lobby() : null]).catch(() => {});
       return r === null || r === undefined ? true : r;
-    } catch (e) { APP.toast(e.message); return null; } finally { acting--; }
+    } catch (e) { APP.toast(e.message); return null; } finally { acting--; busy(false); }
   }
 
   /* ---------- signing in ---------- */
