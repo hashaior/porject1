@@ -71,7 +71,7 @@
   let shownBalance = state.balance;
   const renderBalance = () => {
     $$('[data-balance]').forEach((el) => {
-      el.innerHTML = `<span class="coin">${icon('star')}</span>
+      el.innerHTML = `<span class="coin"></span>
         <span class="balance-text"><small>Balance</small><b data-bal-num>${fmt(state.balance)}</b></span>
         <button class="btn-gold topup" data-action="topup">+ Top up</button>`;
     });
@@ -127,7 +127,7 @@
     <path d="M24 49v24M60 49v24" stroke="#3A1D0B" stroke-width="2.4"/>
     <rect x="35" y="47" width="14" height="15" rx="3.5" fill="#F2C14E" stroke="#1B1230" stroke-width="2.4"/><circle cx="42" cy="54" r="2.2" fill="#1B1230"/>
     <path d="M18 34q8-5 18-6" stroke="#fff" stroke-opacity=".35" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
-  const coinIc = (sz = 14) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#F2B84B" stroke="#1B1230" stroke-width="2"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#B8741F" stroke-width="1.6"/><path d="m12 8 1.2 2.5 2.7.4-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.4z" fill="#FFF4C9"/></svg>`;
+  const coinIc = (sz = 14) => coinImg(sz);
   const buyPack = (i) => {
     const p = COIN_PACKS[i];
     if (window.FX) FX.coinsFrom(null, p.coins);

@@ -26,7 +26,7 @@
     const h = String(Math.floor(s / 3600)).padStart(2, '0'); s %= 3600;
     return `${h}:${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   };
-  const coinIc = (s, x = 0, y = 0) => `<g transform="translate(${x - s / 2} ${y - s / 2})"><svg width="${s}" height="${s}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#F2B84B" stroke="#1B1230" stroke-width="2"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#B8741F" stroke-width="1.6"/><path d="m12 8 1.2 2.5 2.7.4-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.4z" fill="#FFF4C9"/></svg></g>`;
+  const coinIc = (s, x = 0, y = 0) => `<image href="assets/img/coin.webp" x="${x - s / 2}" y="${y - s / 2}" width="${s}" height="${s}"/>`;
   const pt = (r, a) => `${(r * Math.sin(a * Math.PI / 180)).toFixed(2)} ${(-r * Math.cos(a * Math.PI / 180)).toFixed(2)}`;
 
   function wheelSVG(mini) {
@@ -143,7 +143,7 @@
     const res = document.getElementById('wm-result');
     if (s.coins) {
       res.innerHTML = `<div class="wr-card win"><div class="wr-burst"></div><div class="wr-plate">${s.coins >= 500 ? 'JACKPOT!' : 'YOU WON!'}</div>
-        <div class="wr-coins"><svg width="44" height="44" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#F2B84B" stroke="#1B1230" stroke-width="2"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#B8741F" stroke-width="1.6"/><path d="m12 8 1.2 2.5 2.7.4-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.4z" fill="#FFF4C9"/></svg><b>+${s.coins}</b></div>
+        <div class="wr-coins">${coinImg(48)}<b>+${s.coins}</b></div>
         <p>The coins are in your balance.</p><button class="wr-btn" id="wr-ok">COLLECT</button></div>`;
     } else {
       res.innerHTML = `<div class="wr-card lose"><div class="wr-plate">NO LUCK TODAY</div><div class="wr-x">✕</div>

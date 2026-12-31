@@ -94,7 +94,7 @@
       setTimeout(() => { el.remove(); next(); }, 380);
     };
   }
-  const coinIc = () => '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="10" fill="#F2B84B" stroke="#1B1230" stroke-width="2"/><circle cx="12" cy="12" r="6" fill="none" stroke="#FCE39A" stroke-width="2"/></svg>';
+  const coinIc = () => coinImg(20);
 
   // Animate a bar drawn by bar() from one XP total to another (final whistle screen).
   function animateBar(root, from, to) {
