@@ -181,7 +181,7 @@
 .auth .strength span { flex: none; width: 54px; text-align: right; font: 800 10.5px Manrope; color: var(--dim); }
 .auth .su-teams { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 16px; }
 .auth .su-team {
-  height: 34px; padding: 0 12px 0 5px; border-radius: 999px; display: flex; align-items: center; gap: 7px; cursor: pointer;
+  height: 40px; padding: 0 13px 0 6px; border-radius: 999px; display: flex; align-items: center; gap: 7px; cursor: pointer;
   background: rgba(5,16,10, .7); border: 1.5px solid rgba(255, 255, 255, .1); font-size: 12.5px; font-weight: 700; color: #EEF3F4;
 }
 .auth .su-team i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 8px 'Lilita One'; font-style: normal; border: 2px solid rgba(255, 255, 255, .85); }
@@ -199,3 +199,4 @@
 .auth .hint { display: block; margin: 6px 4px 0; padding: 0; background: none; border: 0; cursor: pointer; text-align: left; font: 700 12px Manrope; color: #D6F57A; text-decoration: underline; overflow-wrap: anywhere; }
 .auth .caps { margin: 6px 4px 0; font-size: 11.5px; font-weight: 700; color: #F2C14E; }
 .auth .hint[hidden], .auth .caps[hidden] { display: none; }
+.auth .su-team i.img { width: 30px; height: 30px; }

@@ -10,7 +10,7 @@
 .hm-bg .hm-glow { position: absolute; right: -60px; top: 150px; width: 330px; height: 330px; border-radius: 50%; background: radial-gradient(circle, rgba(198, 242, 74, .16), transparent 65%); animation: hm-glow 5s ease-in-out infinite; }
 @keyframes hm-glow { 50% { opacity: .55; transform: scale(1.08); } }
 
-.hm-shark-slot { position: absolute; z-index: 1; left: 208px; top: 213px; width: 182px; height: 347px; pointer-events: none; }
+.hm-shark-slot { position: absolute; z-index: 1; left: 205.5px; top: 210.2px; width: 225.7px; height: 349.7px; pointer-events: none; }
 .hm-shark-slot img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .45)); animation: hm-breathe 3.6s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes hm-breathe { 50% { transform: scale(1.012, .992); } }
 

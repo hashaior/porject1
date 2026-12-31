@@ -5,7 +5,7 @@
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  /* ---------- Captain Sharko (cut from the Home design) ---------- */
+  /* ---------- Captain Sharko (the whole drawing; his tail runs off the screen) ---------- */
   const SHARK = '<img class="hm-shark" src="assets/img/home-shark.webp" alt="" draggable="false">';
 
   /* ---------- helpers ---------- */
