@@ -1,6 +1,6 @@
 /* ---------- Home (new) ---------- */
 .screen-home { background: #0F2A1E; overflow: hidden; }
-.phone.on-home .statusbar { display: flex; }
+.phone.on-home .statusbar { display: flex; translate: none !important; }
 .hm-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none;
   background:
     repeating-linear-gradient(90deg, rgba(255, 255, 255, .025) 0 44px, rgba(0, 0, 0, .05) 44px 88px),
@@ -44,7 +44,7 @@
 .hm-spin-t { display: flex; flex-direction: column; gap: 3px; }
 .hm-spin-t b { font: 800 12px/1 Manrope, sans-serif; letter-spacing: 1px; }
 .hm-spin-t small { font: 700 9.5px/1 Manrope, sans-serif; color: #9DB5A6; letter-spacing: .6px; }
-.hm-spin .wb-dot { position: absolute; top: -5px; right: -3px; width: 18px; height: 18px; border-radius: 50%; background: #FF4D5E; color: #fff; font: 800 10.5px/18px Manrope, sans-serif; text-align: center; border: 2px solid #0B1A12; }
+.hm-spin .wb-dot { position: absolute; top: -5px; right: -3px; width: 18px; height: 18px; border-radius: 50%; background: #FF4D5E; color: #fff; font: 800 10.5px/1 Manrope, sans-serif; display: grid; place-items: center; border: 2px solid #0B1A12; }
 
 /* headline */
 .hm-title { position: absolute; z-index: 2; left: 22px; top: 146px; margin: 0; font: italic 800 58px/0.86 Manrope, sans-serif; letter-spacing: -2.5px; text-transform: uppercase; color: #fff;

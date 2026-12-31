@@ -33,7 +33,8 @@
 
 /* Sheet title plates: dark green with a lime edge instead of wood */
 :is(.ds-plate, .wm-plate, .wr-plate, .auth .plate, #screen-market .plate, #screen-profile .plate, #screen-results .plate, #screen-lobby .plate, #screen-lobby.classic .plate) { background: linear-gradient(180deg, #1E4A30, #0E2A1B); border: 2px solid #C6F24A; box-shadow: 0 4px 0 rgba(0, 0, 0, .45);
-  font: italic 800 17px/1.2 Manrope, sans-serif; letter-spacing: .6px; text-transform: uppercase; color: #fff; text-shadow: none; }
+  padding-top: 10px; padding-bottom: 8px; font: italic 800 17px/1.2 Manrope, sans-serif; letter-spacing: .6px; text-transform: uppercase; color: #fff; text-shadow: none; }
+.app-sheet .ds-plate { padding: 8px 24px 6px; }
 :is(.ds-plate, .wm-plate, .wr-plate, .auth .plate, #screen-market .plate, #screen-profile .plate, #screen-results .plate, #screen-lobby .plate, #screen-lobby.classic .plate)::before, :is(.ds-plate, .wm-plate, .wr-plate, .auth .plate, #screen-market .plate, #screen-profile .plate, #screen-results .plate, #screen-lobby .plate, #screen-lobby.classic .plate)::after { display: none; }
 /* Pick answers: dark green buttons, lime when chosen */
 #screen-lobby .pkd-opt { background: linear-gradient(180deg, #2C6A43, #184A2C) !important; text-shadow: 0 2px 0 rgba(0, 0, 0, .35); box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .3); }

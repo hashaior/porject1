@@ -321,6 +321,8 @@
   }
 
   const initMatches = () => {
+    // The clock and battery scroll away with the page, like on the other screens, instead of sitting on the cards.
+    $('#screen-matches').addEventListener('scroll', (e) => { $('.statusbar').style.translate = `0 ${-Math.min(80, e.target.scrollTop)}px`; }, { passive: true });
     $('#join-code-btn').addEventListener('click', () => openJoinCode());
     $('#search-input').addEventListener('input', (e) => { query = VALID.search(e.target.value); renderMatches(); });
     $('#filter-btn').addEventListener('click', () => ($('#filter-panel').hidden ? openFilters() : closeFilters(false)));

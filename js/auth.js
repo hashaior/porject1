@@ -125,16 +125,16 @@
       toast('If this email has an account, a reset link is on its way (demo)');
     };
     $('#li-phone', el).onclick = () => toast('Phone sign-in is not part of this demo');
-    $('#li-guest', el).onclick = () => { if (!form.sent()) enter(APP.userName(), 'Sailing as a guest'); };
+    $('#li-guest', el).onclick = () => { if (!form.sent()) form.busy($('#li-guest', el), 'BOARDING…', () => { if (!SESSION.guest()) enter('Guest', 'Sailing as a guest'); }); };
     $('#li-signup', el).onclick = () => signup();
     $('#login-form', el).onsubmit = (e) => {
       e.preventDefault();
       if (form.sent() || !form.check()) return;
       const name = VALID.login($('#li-name', el).value).value;
       const remember = $('#li-remember', el).checked;
-      const display = VALID.displayName(name);
+      const display = SESSION.nameOf(name) || VALID.displayName(name);
       store({ ...saved, name: remember ? name : '', remember });
-      form.busy($('#li-go', el), 'BOARDING…', () => enter(display, `Welcome back, ${display}!`));
+      form.busy($('#li-go', el), 'BOARDING…', () => { if (!SESSION.signIn(name, display)) enter(display, `Welcome back, ${display}!`); });
     };
   }
 
@@ -192,8 +192,8 @@
     const val = (id) => $(`#${id}`, el).value;
     const about = () => ({ name: val('su-name'), email: val('su-email') });
     const form = liveForm(el, {
-      'su-name': (v) => VALID.name(v).error,
-      'su-email': (v) => VALID.email(v).error,
+      'su-name': (v) => { const r = VALID.name(v); return r.error || (SESSION.exists(r.value) ? 'This captain name is taken. Sign in, or pick another one.' : ''); },
+      'su-email': (v) => { const r = VALID.email(v); return r.error || (SESSION.exists(r.value) ? 'This email already has an account. Sign in instead.' : ''); },
       'su-pass': (v) => VALID.password(v, about()).error,
       'su-bday': (v, inp) => (inp.validity.badInput ? 'Enter your full birthday.' : VALID.birthday(v).error),
       'su-terms': (v, inp) => (inp.checked ? '' : 'Accept the terms to continue.'),
@@ -209,11 +209,10 @@
       if (form.sent() || !form.check()) return;
       const name = VALID.name(val('su-name')).value;
       form.busy($('#su-go', el), 'CREATING…', () => {
-        if (window.PS && PS.setAnimal) PS.setAnimal(su.animal);
         store({ name, remember: true, animal: su.animal });
-        APP.addCoins(500);
-        hide('auth-signup');
-        enter(name, `Welcome aboard, ${name}! +500 coins`);
+        const start = { name, email: VALID.email(val('su-email')).value, birthday: VALID.birthday(val('su-bday')).value, animal: su.animal, team: su.team };
+        if (SESSION.signUp(start, 500)) return;
+        PS.setAnimal(su.animal); APP.addCoins(500); hide('auth-signup'); enter(name, `Welcome aboard, ${name}! +500 coins`); // storage is blocked
       });
     };
   }
@@ -298,5 +297,7 @@
     },
   };
 
-  loading();
+  // The page reloaded to change player: go straight in, without the loading and sign-in screens again.
+  const hello = SESSION.arrived();
+  if (hello) { enter(APP.userName(), hello.msg); if (hello.bonus) setTimeout(() => APP.addCoins(hello.bonus), 500); } else loading();
 })();

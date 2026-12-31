@@ -6,7 +6,7 @@
 #screen-lobby .rays{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #screen-lobby .rays i{position:absolute;top:-40px;height:560px;background:linear-gradient(180deg,rgba(220,255,220,.11),rgba(220,255,220,0));transform-origin:top}
 #screen-lobby .rays .glow{position:absolute;left:-60px;top:-140px;width:520px;height:360px;border-radius:50%;background:radial-gradient(closest-side,rgba(90,180,110,.38),rgba(90,180,110,0))}
-#screen-lobby .scroll{position:absolute;inset:0;overflow-y:auto;padding-bottom:120px;scrollbar-width:none}
+#screen-lobby .scroll{position:absolute;inset:0;overflow-y:auto;padding-bottom:158px;scrollbar-width:none}
 #screen-lobby .scroll::-webkit-scrollbar{display:none}
 #screen-lobby .status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 30px;font-weight:700;font-size:15px;position:relative;z-index:2}
 #screen-lobby .topbar{display:flex;justify-content:space-between;align-items:center;padding:8px 16px 0;position:relative;z-index:2}

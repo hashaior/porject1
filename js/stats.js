@@ -38,6 +38,7 @@
     get: () => S,
     view(season) {
       if (season) return { ...S };
+      if (S.fresh) return { ...S }; // a new player has no earlier seasons
       return { ...S, matches: S.matches + PAST.matches, wins: S.wins + PAST.wins, hosted: S.hosted + PAST.hosted };
     },
     add(key, n = 1) { S[key] = (S[key] || 0) + n; changed(); },
