@@ -182,7 +182,7 @@
       $('#su-crew', el).innerHTML = CREW.map((k) => `<div class="cp ${k === su.animal ? 'sel' : ''}" data-k="${k}"><div class="pa">${avatar(k)}</div><span>${kind(k)}</span>${k === su.animal ? `<div class="tick">${I(P.check, '#fff', 12, 3.4)}</div>` : ''}</div>`).join('');
     };
     const renderTeams = () => {
-      $('#su-teams', el).innerHTML = TEAMS.map(([k, n, c, t]) => `<button type="button" class="su-team ${k === su.team ? 'on' : ''}" data-k="${k}"><i style="background:${c};color:${t}">${k}</i>${n}</button>`).join('');
+      $('#su-teams', el).innerHTML = TEAMS.map(([k, n, c, t]) => `<button type="button" class="su-team ${k === su.team ? 'on' : ''}" data-k="${k}">${crestImg(k) ? `<i class="img">${crestImg(k)}</i>` : `<i style="background:${c};color:${t}">${k}</i>`}${n}</button>`).join('');
     };
     renderCrew(); renderTeams(); wireEyes(el);
     $('#su-crew', el).onclick = (e) => { const c = e.target.closest('.cp'); if (c) { su.animal = c.dataset.k; renderCrew(); } };
