@@ -1,6 +1,9 @@
 // The party game: pre-match picks, a live match with live questions, and the full-time podium.
 // Real matches need a live-data API. Until then this plays a scripted (invented) match of about
 // five minutes, using the lobby's two teams.
+//
+// Signed in, the match runs on the server: everyone in the lobby gets the same script at the same moment
+// (GAME.sync), and the server keeps the answers, the points and the prizes.
 (() => {
   'use strict';
 
@@ -67,13 +70,14 @@
   ].map((q) => ({ ...q, close: q.open + QUESTION_SECONDS }));
 
   // Pre-match picks (answered in the waiting room).
-  const PICKS = [
+  const PICKS = [ // on the server, res and answer are filled in as the match decides them
     { id: 'winner', text: 'Who wins the match?', pts: 50, res: END, answer: 'H', opts: [['H', '{H}'], ['D', 'DRAW'], ['A', '{A}']] },
     { id: 'first', text: 'Who scores first?', pts: 40, res: 72, answer: 'H', opts: [['H', '{H}'], ['N', 'NO GOALS'], ['A', '{A}']] },
     { id: 'btts', text: 'Will both teams score?', pts: 30, res: 188, answer: 'Y', opts: [['Y', 'YES'], ['N', 'NO']] },
     { id: 'ou', text: 'Total goals: over or under 2.5?', pts: 30, res: 290, answer: 'O', opts: [['O', 'OVER 2.5'], ['U', 'UNDER 2.5']] },
     { id: 'score', text: 'Exact final score', pts: 100, res: END, answer: '2-1', score: true },
   ];
+  let TOTAL = QUESTIONS.length; // questions in this match, also the ones not asked yet
   const MAX_PICKS = PICKS.reduce((n, p) => n + p.pts, 0);
 
   const GOAL_LINES = ['GOOOAL ⚽⚽', "Let's goooo!", 'What a finish 🔥', 'Called it 😎', 'Nooo 😩', 'Unbelievable!', 'VAR better not ruin this'];
@@ -89,6 +93,7 @@
     .replace(/\{hp(\d)\}/g, (_, n) => HOME_P[n - 1]).replace(/\{ap(\d)\}/g, (_, n) => AWAY_P[n - 1]);
   const players = () => L().players.filter((p) => p.status === 'joined');
   const me = () => L().players.find((p) => p.you);
+  const online = () => !!(L() && L().server);
 
   // Match time in match-seconds (the clock can run at 1× or 2×).
   function mt() {
@@ -130,7 +135,8 @@
        Shield: a wrong answer does not break your combo.
        Peek: see how your crew answered before you choose.                      */
   const comboMult = (streak) => (streak >= 2 ? 2 : streak === 1 ? 1.5 : 1);
-  const BY_RES = [...QUESTIONS].sort((a, b) => a.res - b.res || a.open - b.open);
+  const byRes = () => [...QUESTIONS].sort((a, b) => a.res - b.res || a.open - b.open);
+  let BY_RES = byRes();
   function liveRun(p, t) {
     let live = 0; let right = 0; let streak = 0; const per = {};
     BY_RES.forEach((q) => {
@@ -169,14 +175,22 @@
   let inv = { dd: 2, shield: 2, peek: 2 };
   try { Object.assign(inv, JSON.parse(localStorage.getItem(BKEY) || '{}')); } catch (e) { /* defaults */ }
   Object.keys(inv).forEach((k) => { inv[k] = VALID.int(inv[k], 0, 9999, 0); }); // ignore damaged saved numbers
-  const saveInv = () => { try { localStorage.setItem(BKEY, JSON.stringify(inv)); } catch (e) { /* ignore */ } };
+  const saveInv = () => { if (SRV.on()) return; try { localStorage.setItem(BKEY, JSON.stringify(inv)); } catch (e) { /* ignore */ } };
   let armed = null; // { q: question id, k: 'dd' | 'shield' } until you answer
   const peeked = {}; // question id -> true
   function standings(t) {
-    return players().map((p, i) => ({ p, i, ...points(p, t) }))
+    const all = players().map((p, i) => ({ p, i, ...points(p, t) }));
+    if (online() && L().phase === 'final') return all.map((x) => ({ ...x, total: x.p.points })).sort((a, b) => a.p.rank - b.p.rank); // the official result
+    return all
       .sort((a, b) => b.total - a.total || b.right - a.right || a.i - b.i);
   }
   const split = (n) => (n >= 3 ? [60, 30, 10] : [100]);
+  // What place i of the table wins (in a finished match: what the server paid).
+  const prizeOf = (st, i) => {
+    if (!st[i]) return 0;
+    if (online() && L().phase === 'final') return st[i].p.prize || 0;
+    const sp = split(st.length); return i < sp.length ? Math.floor((H().pot() * sp[i]) / 100) : 0;
+  };
 
   /* =====================================================================
      friends (simulated)
@@ -201,9 +215,10 @@
   /* =====================================================================
      kick-off
      ===================================================================== */
-  function kickoff() {
+  async function kickoff() {
     const S = L();
     if (!me().picks) { APP.toast('Make your picks first. They are worth up to 250 points!'); openPicks(); return; }
+    if (S.server) { await SRV.act('start_match', { p_lobby: S.id }, { lobby: true }); return; } // sync() opens the match for everyone
     S.players.forEach((p) => { if (p.status === 'invited') { p.status = 'declined'; S.chat.push({ sys: true, text: `${p.name} missed the kick-off` }); } });
     players().forEach((p) => {
       if (!p.you) {
@@ -231,46 +246,105 @@
      ===================================================================== */
   let lastT = null;
   let pushTimer = null;
+  // "Match reminders" (Settings): one banner in the last 10 minutes before your lobby's match.
+  let reminded = '';
+  function remind(S) {
+    const left = APP.kickoff(match()) - now();
+    if (reminded === S.code || left <= 0 || left > 600000 || onLiveOrLobby() || !PS.setting('reminders')) return;
+    reminded = S.code;
+    push({ icon: '⏰', title: 'MATCH REMINDER', text: `${teamName('H')} vs ${teamName('A')} starts in ${Math.ceil(left / 60000)} min. ${me().picks ? 'Your crew is waiting!' : 'Make your picks!'}`, ms: 8000 });
+  }
   const onLiveScreen = () => document.getElementById('screen-lobby').classList.contains('is-active') && L() && L().phase === 'live';
   function tick() {
     const S = L();
     updateHome(S);
-    if (!S || !S.game) { hidePush(); return; }
+    if (!S || !S.game) {
+      if (S && S.phase === 'waiting') remind(S); else hidePush();
+      return;
+    }
     const t = mt();
-    if (lastT === null) lastT = t; // after a reload, don't replay old events
+    const old = lastT === null; if (old) lastT = t; // after a reload, don't replay old events
+    // Is this moment new? News from the server can arrive a little after its moment, so there it is remembered by name.
+    const isNew = (key, at) => {
+      if (!S.server) return at > lastT && at <= t;
+      if (at > t || fired.has(key)) return false;
+      fired.add(key); return !old && t - at < 8;
+    };
     if (S.phase === 'live') {
-      EVENTS.forEach((e) => { if (e.t > lastT && e.t <= t) onEvent(e); });
+      EVENTS.forEach((e) => { if (isNew(`e${e.t}${e.type}`, e.t)) onEvent(e); });
       QUESTIONS.forEach((q) => {
-        if (q.open > lastT && q.open <= t) onQuestion(q);
-        if (q.close > lastT && q.close <= t) { const p = $('#gm-push'); if (p && p.dataset.q === q.id) hidePush(); }
-        if (q.res > lastT && q.res <= t) onReveal(q);
+        if (isNew(`o${q.id}`, q.open)) { if (t < q.close) onQuestion(q); }
+        if (isNew(`c${q.id}`, q.close)) { const p = $('#gm-push'); if (p && p.dataset.q === q.id) hidePush(); }
+        if (isNew(`r${q.id}`, q.res)) onReveal(q);
       });
-      if (t >= END + 3) {
-        S.phase = 'final'; LOBBY.persist();
-        const st = standings(END); const rank = st.findIndex((x) => x.p.you) + 1;
-        if (!onLiveOrLobby()) push({ icon: '🏁', title: 'FULL TIME', text: `${teamName('H')} ${scoreAt(END).join('–')} ${teamName('A')} · You finished #${rank}. Tap to see the podium!`, ms: 8000, sound: 'whistle' });
-        if (onLiveOrLobby()) {
-          render();
-          fx('sfx', 'whistle');
-          const won = rank - 1 < split(st.length).length;
-          setTimeout(() => { fx('sfx', won ? 'fanfare' : 'wrong'); if (won) { fx('burst', '.pd.me .pd-av'); fx('buzz', [60, 80, 60, 80, 120]); } }, 1300);
-        }
-      }
+      if (!S.server && t >= END + 3) { S.phase = 'final'; LOBBY.persist(); fullTime(); }
     }
     lastT = t;
     const tabBtn = document.querySelector('#tabbar [data-go="matches"]');
     if (tabBtn) tabBtn.classList.toggle('is-live', S.phase === 'live');
     if (onLiveScreen()) update(t);
   }
+  function fullTime() {
+    const st = standings(END); const rank = st.findIndex((x) => x.p.you) + 1;
+    if (!onLiveOrLobby()) { push({ icon: '🏁', title: 'FULL TIME', text: `${teamName('H')} ${scoreAt(END).join('–')} ${teamName('A')} · You finished #${rank}. Tap to see the podium!`, ms: 8000, sound: 'whistle' }); return; }
+    render();
+    fx('sfx', 'whistle');
+    const won = prizeOf(st, rank - 1);
+    setTimeout(() => { fx('sfx', won ? 'fanfare' : 'wrong'); if (won) { fx('burst', '.pd.me .pd-av'); fx('buzz', [60, 80, 60, 80, 120]); if (SRV.on()) fx('coinsFrom', '.pd.me .pd-av', won); } }, 1300);
+  }
+
+  /* ---------- the match on the server ---------- */
+  // The screen runs a second behind the server, so news is here before its moment on the clock.
+  const BEHIND = 1;
+  const fired = new Set(); // moments already announced
+  const pending = {}; // question id -> { k, b }: your answer, until the server confirms it
+  let lastEmoteId = null;
+  function sync(s, old) {
+    const S = L(); const g = s.game;
+    if (g) {
+      EVENTS.splice(0, EVENTS.length, ...g.events);
+      QUESTIONS.splice(0, QUESTIONS.length, ...g.questions.map((q) => ({ ...q, res: q.answer === null || q.res === null ? Infinity : q.res })));
+      BY_RES = byRes(); TOTAL = g.total;
+      const t = Math.max(0, g.t - BEHIND);
+      // Small differences come from the network; following them would make the clock stutter.
+      if (!S.game || Math.abs(mt() - t) > 0.6) S.game = { base: { real: now(), t }, speed: 1 };
+      PICKS.forEach((pk) => {
+        const known = g.picks[pk.id]; pk.answer = known;
+        if (known === undefined) pk.res = Infinity; else if (pk.res === Infinity || !old || !old.game) pk.res = old && old.game ? t : 0;
+      });
+      g.peeked.forEach((id) => { peeked[id] = true; });
+      const mine = me();
+      Object.keys(pending).forEach((id) => {
+        if (mine.answers[id]) { delete pending[id]; return; }
+        mine.answers[id] = pending[id].k; if (pending[id].b) mine.boost[id] = pending[id].b;
+      });
+    }
+    // Emotes from your crew float up once.
+    const emotes = s.chat.filter((m) => m.kind === 'emote' && EMOTES.some((e) => e.id === m.text));
+    if (lastEmoteId !== null && onLiveScreen()) emotes.filter((m) => !m.you && m.id > lastEmoteId).forEach((m, i) => setTimeout(() => { showEmote(m.text, { name: m.from, animal: m.animal }); fx('sfx', 'pop'); }, i * 300));
+    lastEmoteId = emotes.reduce((n, m) => Math.max(n, m.id), lastEmoteId || 0);
+
+    const was = old && old.phase;
+    if (was === 'waiting' && S.phase === 'live') {
+      view = null; lastT = 0; seenRank = null; tab = 'feed';
+      H().closeSheet();
+      if (onLiveOrLobby()) { render(); APP.toast('Kick-off! Watch for live questions ⚡'); fx('sfx', 'whistle', false); }
+      else push({ icon: '⚽', title: 'KICK-OFF!', text: `${teamName('H')} vs ${teamName('A')} is on. Live questions are coming.`, ms: 6000, sound: 'whistle' });
+    } else if (S.phase === 'final' && was && was !== 'final') {
+      H().closeSheet(); armed = null;
+      SRV.refresh().catch(() => {}).then(() => { if (L() && L().id === S.id) fullTime(); }); // with the new XP and coins
+    }
+  }
   const onLiveOrLobby = () => document.getElementById('screen-lobby').classList.contains('is-active');
 
+  const simulated = () => (online() ? [] : players().filter((p) => !p.you)); // friends the demo speaks for
   function onEvent(e) {
     lastAttack = e.team || null;
     if (e.type === 'goal') {
       const s = scoreAt(e.t);
       if (!onLiveScreen()) push({ icon: '⚽', title: `GOAL! ${minuteLabel(e.t)}`, text: `${teamName('H')} ${s[0]}–${s[1]} ${teamName('A')} · ${fill(e.text)}`, ms: 5000, sound: 'goal' });
       else celebrate();
-      const crew = players().filter((p) => !p.you);
+      const crew = simulated();
       crew.slice(0, 2).forEach((p, i) => setTimeout(() => H().say(p, pickOne(GOAL_LINES)), 900 + i * 1500));
       if (onLiveScreen()) crew.slice(0, 3).forEach((p, i) => setTimeout(() => { showEmote(pickOne(['shock', 'laugh', 'gg', 'cry', 'angry']), p); fx('sfx', 'pop'); }, 700 + i * 500));
     }
@@ -284,7 +358,7 @@
     if (!onLiveScreen() && on('alerts')) {
       push({ icon: '⚡', title: `LIVE QUESTION · ${minuteLabel(q.open)}`, text: fill(q.text), cta: 'ANSWER', q: q.id, until: q.close, sound: null });
     }
-    const crew = players().filter((p) => !p.you);
+    const crew = simulated();
     if (crew.length && Math.random() < 0.6) setTimeout(() => H().say(pickOne(crew), pickOne(Q_LINES)), 2500);
   }
   function onReveal(q) {
@@ -312,7 +386,7 @@
         friendsReact(q);
       }, SUSPENSE_MS);
     }
-    const crew = players().filter((p) => !p.you);
+    const crew = simulated();
     if (crew.length && Math.random() < 0.5) setTimeout(() => H().say(pickOne(crew), pickOne(RES_LINES)), 1800);
   }
 
@@ -340,14 +414,15 @@
     lastEmote = now();
     showEmote(e, null);
     fx('sfx', 'pop');
+    if (online()) { SRV.message(L().id, 'emote', e).catch((err) => APP.toast(err.message)); return; }
     // Sometimes a friend answers your emote.
-    const crew = players().filter((p) => !p.you);
+    const crew = simulated();
     if (crew.length && Math.random() < 0.55) setTimeout(() => { if (onLiveScreen()) { showEmote(pickOne([...HAPPY, 'shock', e]), pickOne(crew)); fx('sfx', 'pop'); } }, 900 + Math.random() * 1200);
   }
   // Friends react after a result: happy if they were right, sad if not.
   function friendsReact(q) {
     if (!onLiveScreen()) return;
-    const crew = players().filter((p) => !p.you && p.answers && p.answers[q.id]);
+    const crew = simulated().filter((p) => p.answers && p.answers[q.id]);
     crew.filter(() => Math.random() < 0.45).slice(0, 2).forEach((p, i) => setTimeout(() => {
       if (!onLiveScreen()) return;
       showEmote(p.answers[q.id] === q.answer ? pickOne(HAPPY) : pickOne(SAD), p);
@@ -384,9 +459,9 @@
         cls = ask ? 'question' : '';
         html = `<span class="hl-tag"><i></i>LIVE</span>
           <span class="hl-mid"><span class="hl-score">${crests(`<span>${s[0]} : ${s[1]}</span>`)}<em>${clockLabel(t)}</em></span>
-          <small>${ask ? '⚡ Live question! Tap to answer' : `Lobby #${h.esc(S.code)} · ${QUESTIONS.filter((x) => t >= x.open).length}/${QUESTIONS.length} questions asked`}</small></span>
+          <small>${ask ? '⚡ Live question! Tap to answer' : `Lobby #${h.esc(S.code)} · ${QUESTIONS.filter((x) => t >= x.open).length}/${TOTAL} questions asked`}</small></span>
           <span class="hl-rank"><b>#${r}</b><small>OF ${st.length}</small></span>`;
-      } else if (S.phase === 'final' && !S.collected) {
+      } else if (S.phase === 'final' && (S.server || !S.collected)) {
         const st = standings(END); const r = st.findIndex((x) => x.p.you) + 1;
         cls = 'final';
         html = `<span class="hl-tag" style="background:#DB952F">🏁 FT</span>
@@ -508,22 +583,23 @@
       setTimeout(() => { pkDir = 1; pkStep = Math.min(PICKS.length, pkStep + 1); renderPicks(); }, 230);
     }, 220);
   }
-  function lockPicks() {
+  async function lockPicks() {
     const missing = PICKS.filter((pk) => !pk.score && draft[pk.id] === undefined);
     if (missing.length) { APP.toast(`Answer all questions first (${missing.length} left)`); pkDir = -1; pkStep = PICKS.indexOf(missing[0]); renderPicks(); return; }
     const p = me(); const first = !p.picks;
-    p.picks = { winner: draft.winner, first: draft.first, btts: draft.btts, ou: draft.ou, score: draft.score };
-    if (first) L().chat.push({ sys: true, text: 'You locked in your picks' });
+    const picks = { winner: draft.winner, first: draft.first, btts: draft.btts, ou: draft.ou, score: draft.score };
+    if (online()) { if (await SRV.act('submit_picks', { p_lobby: L().id, p_picks: picks }, { lobby: true }) === null || !L() || L().phase !== 'waiting') return; } else p.picks = picks;
+    if (first && !online()) L().chat.push({ sys: true, text: 'You locked in your picks' });
     LOBBY.persist();
     fx('sfx', first ? 'correct' : 'lock'); fx('buzz', 30);
     view = null; LOBBY.rerender();
-    APP.toast(first ? 'Picks locked in! Now kick off when your crew is ready.' : 'Picks saved');
+    APP.toast(!first ? 'Picks saved' : online() && !me().host ? 'Picks locked in! The host kicks off when everyone is ready.' : 'Picks locked in! Now kick off when your crew is ready.');
   }
 
   /* waiting-room card */
   function picksCard() {
     const p = me(); const h = H(); const m = match();
-    const ready = players().filter((x) => x.picks).length; const n = players().length;
+    const ready = players().filter((x) => x.picks || x.ready).length; const n = players().length;
     if (!p.picks) {
       return `<div class="pk-card todo" onclick="GAME.openPicks()">
         <div class="pk-ic">${h.I('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>', '#2B1A04', 26, 2.4)}</div>
@@ -538,7 +614,7 @@
         <span><small>FIRST GOAL</small>${h.esc(lbl(PICKS[1]))}</span><span><small>BOTH SCORE</small>${lbl(PICKS[2])}</span><span><small>GOALS</small>${lbl(PICKS[3])}</span>
       </div></div>
       <p class="pk-crew">${ready}/${n} of your crew locked in their picks</p>
-      <button class="ko-btn" onclick="GAME.kickoff()"><span class="ko-ball">⚽</span><span><b>KICK OFF NOW</b><small>Demo · plays a 5-minute scripted ${h.esc(TEAMS[m.home][0])} – ${h.esc(TEAMS[m.away][0])} match</small></span></button>`;
+      ${online() && !p.host ? `<p class="pk-crew">⚽ ${h.esc((players().find((x) => x.host) || { name: 'The host' }).name)} kicks off when the crew is ready</p>` : `<button class="ko-btn" onclick="GAME.kickoff()"><span class="ko-ball">⚽</span><span><b>KICK OFF NOW</b><small>Demo · plays a 5-minute scripted ${h.esc(TEAMS[m.home][0])} – ${h.esc(TEAMS[m.away][0])} match</small></span></button>`}`;
   }
 
   /* =====================================================================
@@ -568,7 +644,7 @@
     screen().innerHTML = `${h.rays}<div class="stadium-lights"><i></i><i></i></div><div class="scroll gm" id="gm-scroll">${h.status}
       <div class="gm-bar"><span class="gm-bar-t">LIVE MATCH</span>${exitBtn()}</div>
       <div class="bc card">
-        <div class="bc-top"><span class="lg" style="--dot:${lg.color}">${h.esc(lg.name)}</span><span class="bc-live"><i></i>LIVE</span><button class="speed" onclick="GAME.speed()" id="gm-speed">${S.game.speed}× SPEED</button></div>
+        <div class="bc-top"><span class="lg" style="--dot:${lg.color}">${h.esc(lg.name)}</span><span class="bc-live"><i></i>LIVE</span>${S.server ? '' : `<button class="speed" onclick="GAME.speed()" id="gm-speed">${S.game.speed}× SPEED</button>`}</div>
         <div class="bc-mid">
           <div class="bc-team">${h.crest(m.home, 52)}<b>${h.esc(TEAMS[m.home][0])}</b></div>
           <div class="bc-score"><div class="digits" id="gm-score">0 : 0</div><span class="clock" id="gm-clock">0'</span></div>
@@ -678,7 +754,7 @@
   const seenWho = {};
   function whoHTML(q, t, mine) {
     const crew = players().filter((p) => !p.you);
-    const done = crew.filter((p) => p.answers && p.answers[q.id] && t >= q.open + answerDelay(p, q));
+    const done = crew.filter((p) => (online() ? p.answered.includes(q.id) : p.answers && p.answers[q.id] && t >= q.open + answerDelay(p, q)));
     const seen = seenWho[q.id] || (seenWho[q.id] = new Set());
     const av = (p, hidden) => {
       const isNew = !seen.has(p.name); seen.add(p.name);
@@ -693,7 +769,8 @@
     }
     return splitHTML(q, done, mine, av);
   }
-  function splitHTML(q, done, mine, av) {
+  function splitHTML(q, crew, mine, av) {
+    const done = crew.filter((p) => p.answers && p.answers[q.id]); // the server sends their choices a moment later
     const total = done.length + (mine ? 1 : 0);
     const meAv = `<span class="qw-av">${PS.animal(PS.look().animal)}</span>`;
     return `<div class="q-split n${q.opts.length}">${q.opts.map(([k]) => {
@@ -757,11 +834,11 @@
     const st = points(me(), t);
     const line = HOST_LINES[Math.floor(t / 45) % HOST_LINES.length];
     return `<div class="qcard idle">${hostHTML('idle')}<div><b>${h.esc(line)}</b>
-      <small>${asked}/${QUESTIONS.length} asked · ${st.right} right · ${st.live} live pts${st.streak >= 2 ? ` · 🔥 ${st.streak} in a row` : ''}</small></div></div>`;
+      <small>${asked}/${TOTAL} asked · ${st.right} right · ${st.live} live pts${st.streak >= 2 ? ` · 🔥 ${st.streak} in a row` : ''}</small></div></div>`;
   }
 
   function leaderboardHTML(t) {
-    const h = H(); const st = standings(t); const n = st.length; const sp = split(n); const pot = h.pot();
+    const h = H(); const st = standings(t); const n = st.length;
     const ranks = {}; st.forEach((x, i) => { ranks[x.p.name] = i; });
     // remember point changes for the "+N" flash and rank arrows
     st.forEach((x) => {
@@ -786,7 +863,7 @@
     }
     return `<div class="lr-head"><span>PLAYER</span><span>${n >= 1 ? 'PRIZE IF IT ENDED NOW' : ''}</span><span>PTS</span></div>` + st.map((x, i) => {
       const f = flashes[x.p.name]; const moved = prevRanks[x.p.name] - i;
-      const prize = i < sp.length ? Math.floor((pot * sp[i]) / 100) : 0;
+      const prize = prizeOf(st, i);
       return `<div class="lr ${x.p.you ? 'me' : ''} ${moved > 0 ? 'up' : ''}" data-n="${h.esc(x.p.name)}">
         <span class="rk r${i + 1}">${i + 1}</span>
         <span class="mini">${PS.animal(x.p.you ? PS.look().animal : x.p.animal)}</span>
@@ -810,7 +887,8 @@
     const h = H(); const p = me(); const st = points(p, t);
     const row = (label, mine, state, pts) => `<div class="mr ${state}"><span class="mr-q">${h.esc(label)}</span><span class="mr-a">${h.esc(mine)}</span><span class="mr-s">${state === 'ok' ? `+${pts}` : state === 'bad' ? (pts < 0 ? `${pts}` : '✗') : state === 'miss' ? '–' : '⏳'}</span></div>`;
     const picks = PICKS.map((pk) => {
-      const v = p.picks[pk.id]; const lbl = pk.score ? v.replace('-', '–') : fill(pk.opts.find((o) => o[0] === v)[1]);
+      const v = p.picks && p.picks[pk.id]; if (!v) return row(pk.text, 'No pick', 'miss', 0); // the match started before you picked
+      const lbl = pk.score ? v.replace('-', '–') : fill(pk.opts.find((o) => o[0] === v)[1]);
       return row(pk.text, lbl, t >= pk.res ? (pickCorrect(pk, v) ? 'ok' : 'bad') : 'wait', pk.pts);
     }).join('');
     const run = liveRun(p, t).per;
@@ -820,7 +898,7 @@
       const pts = run[q.id] ? run[q.id].pts : 0;
       return row(fill(q.text), lbl, t < q.res ? (a ? 'wait' : t < q.close ? 'wait' : 'miss') : a === q.answer ? 'ok' : a ? 'bad' : 'miss', pts);
     }).join('');
-    const left = QUESTIONS.filter((q) => q.open > t).length;
+    const left = TOTAL - QUESTIONS.filter((q) => q.open <= t).length;
     return `<div class="mine card">
       <div class="mine-sum"><div><small>PICKS</small><b>${st.picks}</b></div><div><small>LIVE</small><b>${st.live}</b></div><div><small>TOTAL</small><b class="gold">${st.total}</b></div></div>
       <h4>PRE-MATCH PICKS</h4>${picks}
@@ -841,18 +919,18 @@
   function renderFinal() {
     saveScroll();
     const S = L(); const h = H(); const m = match();
-    const st = standings(END); const n = st.length; const sp = split(n); const pot = h.pot();
+    const st = standings(END); const n = st.length; const pot = h.pot();
     const myI = st.findIndex((x) => x.p.you); const mine = st[myI];
-    const prize = myI < sp.length ? Math.floor((pot * sp[myI]) / 100) : 0;
+    const prize = prizeOf(st, myI);
     const s = scoreAt(END);
     let xpFresh = false;
     if (window.LEVELS && !S.xp) {
-      const x = LEVELS.matchXP(mine.right, myI, n); const from = LEVELS.info().total;
+      const x = LEVELS.matchXP(mine.right, myI, n); const from = LEVELS.info().total - (S.server ? x.total : 0); // the server already added it
       S.xp = { from, to: from + x.total, parts: x.parts, total: x.total }; LOBBY.persist(); xpFresh = true;
     }
     const xpCard = S.xp ? `<div class="ft-xp card"><div class="ft-xp-head"><b>+${S.xp.total} XP</b><span>${S.xp.parts.map((p) => `${h.esc(p[0])} <i>+${p[1]}</i>`).join(' · ')}</span></div>${LEVELS.bar(LEVELS.info(xpFresh ? S.xp.from : S.xp.to))}</div>` : '';
     const podium = [1, 0, 2].filter((i) => st[i]).map((i) => {
-      const x = st[i]; const pz = i < sp.length ? Math.floor((pot * sp[i]) / 100) : 0;
+      const x = st[i]; const pz = prizeOf(st, i);
       return `<div class="pd pd${i + 1} ${x.p.you ? 'me' : ''}">
         <div class="pd-av">${PS.animal(x.p.you ? PS.look().animal : x.p.animal)}${i === 0 ? '<span class="pd-crown"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M3 18 2 7l5 4 5-7 5 7 5-4-1 11z" fill="#F2B84B" stroke="#1B1230" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="14" r="1.8" fill="#E5484D"/></svg></span>' : ''}</div>
         <b class="pd-name">${h.esc(x.p.you ? 'You' : x.p.name)}</b><span class="pd-pts">${x.total} pts</span>
@@ -869,9 +947,9 @@
         <p>${prize ? `You won <strong>${h.fmt(prize)} coins</strong> from the ${h.fmt(pot)} pot!` : 'No prize this time. Better luck next match!'}</p>
       </div>
       ${xpCard}
-      <div class="mine card"><div class="mine-sum"><div><small>PICKS</small><b>${mine.picks}</b></div><div><small>LIVE</small><b>${mine.live}</b></div><div><small>RIGHT ANSWERS</small><b>${mine.right}/${QUESTIONS.length}</b></div><div><small>TOTAL</small><b class="gold">${mine.total}</b></div></div></div>
+      <div class="mine card"><div class="mine-sum"><div><small>PICKS</small><b>${mine.picks}</b></div><div><small>LIVE</small><b>${mine.live}</b></div><div><small>RIGHT ANSWERS</small><b>${mine.right}/${TOTAL}</b></div><div><small>TOTAL</small><b class="gold">${mine.total}</b></div></div></div>
       <div class="sec"><h2>FINAL TABLE</h2><span class="sec-note">${h.coinIc(13)} ${h.fmt(pot)} pot</span></div>
-      <div class="lbd card">${st.map((x, i) => `<div class="lr ${x.p.you ? 'me' : ''}"><span class="rk r${i + 1}">${i + 1}</span><span class="mini">${PS.animal(x.p.you ? PS.look().animal : x.p.animal)}</span><span class="lr-name"><b>${h.esc(x.p.you ? 'You' : x.p.name)}</b><small>picks ${x.picks} · live ${x.live}</small></span>${i < sp.length ? `<span class="lr-prize">${h.coinIc(12)}${h.fmt(Math.floor((pot * sp[i]) / 100))}</span>` : '<span></span>'}<span class="lr-pts">${x.total}</span></div>`).join('')}</div>
+      <div class="lbd card">${st.map((x, i) => `<div class="lr ${x.p.you ? 'me' : ''}"><span class="rk r${i + 1}">${i + 1}</span><span class="mini">${PS.animal(x.p.you ? PS.look().animal : x.p.animal)}</span><span class="lr-name"><b>${h.esc(x.p.you ? 'You' : x.p.name)}</b><small>picks ${x.picks} · live ${x.live}</small></span>${prizeOf(st, i) ? `<span class="lr-prize">${h.coinIc(12)}${h.fmt(prizeOf(st, i))}</span>` : '<span></span>'}<span class="lr-pts">${x.total}</span></div>`).join('')}</div>
       ${prize && !S.collected ? `<button class="gm-big pulse" onclick="GAME.collect()">COLLECT ${h.coinIc(22)} ${h.fmt(prize)}</button>` : ''}
       ${!prize || S.collected ? `<button class="gm-big" onclick="GAME.finish()">BACK TO MATCHES</button>` : ''}
       <div class="ft-btns"><button class="ft-btn rematch" onclick="GAME.rematch()">🔁 REMATCH<small>Same crew · next match</small></button><button class="ft-btn share" onclick="GAME.share()">📤 SHARE<small>Brag to your friends</small></button></div>
@@ -885,8 +963,8 @@
   }
   function collect() {
     const S = L(); if (S.collected) return;
-    const st = standings(END); const sp = split(st.length); const myI = st.findIndex((x) => x.p.you);
-    const prize = myI < sp.length ? Math.floor((H().pot() * sp[myI]) / 100) : 0;
+    const st = standings(END); const myI = st.findIndex((x) => x.p.you);
+    const prize = prizeOf(st, myI);
     S.collected = true; LOBBY.persist();
     if (prize) APP.addCoins(prize, '#screen-lobby .gm-big.pulse');
     if (myI === 0 && window.STATS) STATS.add('wins');
@@ -894,17 +972,18 @@
     renderFinal();
   }
   // Same crew, same entry, the next match on the list.
-  function rematch() {
+  async function rematch() {
     const S = L();
     const crew = players().filter((p) => !p.you && !p.stranger).map((p) => p.name);
     const stake = S.stake; const next = APP.nextMatch(S.matchId);
+    if (S.server && APP.balance() < stake) { APP.toast('Not enough coins for a rematch. Top up first.'); APP.topUp(); return; }
     if (!S.collected) {
       const st = standings(END); const myI = st.findIndex((x) => x.p.you);
       if (myI < split(st.length).length) collect();
     }
-    finish();
-    const code = APP.createLobby(next, stake, crew);
-    if (!code) { APP.topUp(); return; }
+    if (await finish() === null) return;
+    const code = await APP.createLobby(next, stake, crew);
+    if (!code) { if (!SRV.on()) APP.topUp(); return; }
     const m = APP.match(next);
     fx('sfx', 'whistle', false);
     APP.toast(`🔁 Rematch! ${TEAMS[m.home][0]} vs ${TEAMS[m.away][0]} · lobby #${code}`);
@@ -913,8 +992,8 @@
   // A result card image to share (or save) — drawn on a canvas.
   async function shareCard() {
     const S = L(); const m = match(); const st = standings(END); const myI = st.findIndex((x) => x.p.you);
-    const mine = st[myI]; const sp = split(st.length);
-    const prize = myI < sp.length ? Math.floor((H().pot() * sp[myI]) / 100) : 0;
+    const mine = st[myI];
+    const prize = prizeOf(st, myI);
     const s = scoreAt(END);
     const W = 1080; const Hh = 1350;
     const c = document.createElement('canvas'); c.width = W; c.height = Hh;
@@ -945,7 +1024,7 @@
     if (myI === 0) outlined('👑', 540, 470, 90, '#F2B84B');
     outlined(`#${myI + 1}`, 540, 950, 170, myI === 0 ? '#FCE39A' : '#fff');
     text(`OF ${st.length} IN MY CREW`, 540, 1010, 40, '#9FC3CD', 'Lilita One');
-    text(`${mine.total} PTS  ·  ${mine.right}/${QUESTIONS.length} LIVE QUESTIONS RIGHT`, 540, 1090, 38, '#fff', 'Lilita One');
+    text(`${mine.total} PTS  ·  ${mine.right}/${TOTAL} LIVE QUESTIONS RIGHT`, 540, 1090, 38, '#fff', 'Lilita One');
     if (prize) { g.fillStyle = '#F2B84B'; g.beginPath(); g.roundRect(290, 1130, 500, 90, 45); g.fill(); text(`+${prize.toLocaleString('en-US')} COINS`, 540, 1192, 50, '#2B1A04'); }
     text(`Join my crew on Sharko Matches · lobby #${S.code}`, 540, 1300, 30, '#9FC3CD', 'Manrope');
     const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
@@ -965,8 +1044,9 @@
     fx('sfx', 'open');
   }
 
-  function finish() {
+  async function finish() {
     const S = L();
+    if (S.server) return SRV.act('close_lobby', { p_lobby: S.id }, { lobby: true });
     if (!S.collected) {
       // no prize: still count the result
       S.collected = true;
@@ -975,6 +1055,7 @@
     hidePush();
     view = null;
     LOBBY.end();
+    return true;
   }
 
   /* =====================================================================
@@ -998,24 +1079,42 @@
     },
     lockPicks,
     kickoff,
-    answer(id, k) {
+    sync,
+    // Your boosters, from the server.
+    hydrate(b) { inv = { dd: 0, shield: 0, peek: 0, ...b }; },
+    async answer(id, k) {
       const q = QUESTIONS.find((x) => x.id === id); const t = mt();
       if (!q || t < q.open || t >= q.close) return;
-      const p = me(); p.answers = p.answers || {};
+      const p = me(); p.answers = p.answers || {}; p.boost = p.boost || {};
       if (p.answers[id]) return;
       p.answers[id] = k;
+      const b = armed && armed.q === id ? armed.k : null;
+      if (online()) pending[id] = { k, b };
       if (armed && armed.q === id) { p.boost = p.boost || {}; p.boost[id] = armed.k; inv[armed.k] = Math.max(0, inv[armed.k] - 1); saveInv(); armed = null; }
       LOBBY.persist();
       fx('sfx', 'lock'); fx('buzz', 30);
       update(t, true);
+      if (!online()) return;
+      try {
+        await SRV.rpc('answer_question', { p_lobby: L().id, p_question: +id, p_answer: k, p_booster: b });
+        SRV.lobby().catch(() => {}); if (b) SRV.refresh().catch(() => {});
+      } catch (e) {
+        delete pending[id]; if (!L()) return;
+        delete me().answers[id]; delete me().boost[id];
+        APP.toast(e.message); update(mt(), true); SRV.refresh().catch(() => {});
+      }
     },
     tab(k) { tab = k; render(); },
     // Boosters: arm Double Down or Shield for this question, or use Peek right away.
-    boost(qid, k) {
+    async boost(qid, k) {
       const q = QUESTIONS.find((x) => x.id === qid); const t = mt();
       if (!q || t < q.open || t >= q.close || (me().answers && me().answers[qid])) return;
       if (k === 'peek') {
         if (peeked[qid] || !inv.peek) return;
+        if (online()) {
+          if (await SRV.act('peek_answers', { p_lobby: L().id, p_question: +qid }, { lobby: true }) === null || !L()) return;
+          fx('sfx', 'open'); update(mt(), true); return;
+        }
         peeked[qid] = true; inv.peek--; saveInv(); fx('sfx', 'open');
       } else if (armed && armed.q === qid && armed.k === k) { armed = null; fx('sfx', 'tap'); }
       else { if (!inv[k]) { APP.toast(`No ${BOOSTERS[k].name} left. Get more in the Market.`); return; } armed = { q: qid, k }; fx('sfx', k === 'dd' ? 'rankup' : 'lock'); }
@@ -1042,8 +1141,16 @@
       H().sheet('LEAVE THE MATCH?', `<p class="sh-text">The match has started, so your <b>${H().fmt(S.stake)} coins</b> entry stays in the pot and you can't win a prize. Your crew keeps playing without you.</p>
         <div class="sh-btns"><button class="btn stay" onclick="LOBBY.closeSheet()">STAY</button><button class="btn go" onclick="GAME.confirmExit()">LEAVE</button></div>`);
     },
-    confirmExit() { H().closeSheet(); hidePush(); view = null; LOBBY.end(); },
-    reset() { view = null; lastT = null; seenRank = null; hidePush(); Object.keys(hold).forEach((k) => delete hold[k]); updateHome(null); },
+    async confirmExit() {
+      H().closeSheet();
+      if (online()) { await SRV.act('leave_lobby', { p_lobby: L().id }, { lobby: true }); return; }
+      hidePush(); view = null; LOBBY.end();
+    },
+    reset() {
+      view = null; lastT = null; seenRank = null; armed = null; lastEmoteId = null; fired.clear(); hidePush();
+      [pending, peeked, flashes, seenWho].forEach((o) => Object.keys(o).forEach((k) => delete o[k]));
+      Object.keys(hold).forEach((k) => delete hold[k]); updateHome(null);
+    },
   };
 
   setInterval(tick, 400);

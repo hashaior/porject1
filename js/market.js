@@ -20,15 +20,16 @@
   let tab = 'ALL';
   const forSale = () => PS.marketItems();
   const dealItem = () => {
+    if (SRV.on()) return SRV.me().deal.item;
     const pool = forSale().filter((k) => PS.itemInfo(k).price > 0);
     const day = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 864e5);
     return pool[day % pool.length];
   };
-  const dealPrice = (k) => Math.round(PS.itemInfo(k).price * 0.7 / 10) * 10;
+  const dealPrice = (k) => (SRV.on() ? SRV.me().deal.price : Math.round(PS.itemInfo(k).price * 0.7 / 10) * 10);
   const priceOf = (k) => (k === dealItem() ? dealPrice(k) : PS.itemInfo(k).price);
   const untilMidnight = () => {
     const now = new Date(); const end = new Date(now); end.setHours(24, 0, 0, 0);
-    let s = Math.floor((end - now) / 1000);
+    let s = Math.max(0, Math.floor(((SRV.on() ? SRV.me().endsAt : end) - now) / 1000));
     const h = String(Math.floor(s / 3600)).padStart(2, '0'); s %= 3600;
     return `${h}:${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   };
@@ -116,8 +117,15 @@
     tab(t) { tab = t; render(true); },
     open(k) { MK.close(); screen().insertAdjacentHTML('beforeend', buySheet(k)); },
     close() { screen().querySelectorAll('.dim,.sheet').forEach((n) => n.remove()); },
-    buy(k) {
+    async buy(k) {
       const price = priceOf(k);
+      if (SRV.on()) {
+        if (await SRV.act('buy_item', { p_item: k }) === null) return;
+        if (window.FX) FX.sfx('buy');
+        MK.close(); PS.grant(k); render(true);
+        APP.toast(`${PS.itemInfo(k).n} is in your Wardrobe and on your avatar`);
+        return;
+      }
       if (!APP.spend(price)) { MK.open(k); return; }
       if (window.STATS) STATS.add('coinsSpent', price);
       PS.grant(k);
@@ -126,8 +134,17 @@
     },
     wear(k) { PS.grant(k); MK.close(); render(true); APP.toast(`Wearing ${PS.itemInfo(k).n}`); },
     chest(i) { APP.buyPack(i); },
-    boost(k) {
+    async boost(k) {
       const info = GAME.boosterInfo()[k];
+      if (SRV.on()) {
+        if (APP.balance() < info.price) { APP.toast(`You need ${fmt(info.price - APP.balance())} more coins. Top up in the Treasure Chests below.`); return; }
+        if (await SRV.act('buy_booster', { p_booster: k, p_quantity: 1 }) === null) return;
+        if (window.FX) FX.sfx('buy');
+        render(true);
+        if (window.FX) FX.burst(`.mk-bst.${k} .mk-bst-ic`);
+        APP.toast(`${info.ic} +1 ${info.name}`);
+        return;
+      }
       if (!APP.spend(info.price)) { APP.toast(`You need ${fmt(info.price - APP.balance())} more coins. Top up in the Treasure Chests below.`); return; }
       if (window.STATS) STATS.add('coinsSpent', info.price);
       GAME.addBooster(k); render(true);

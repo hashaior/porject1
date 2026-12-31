@@ -44,12 +44,12 @@
   if (L && !(typeof L === 'object' && APP.match(L.matchId) && /^[A-Z0-9]{4}$/.test(L.code) && VALID.int(L.stake, 1, 1e6, 0)
     && Array.isArray(L.players) && L.players.length && L.players.length <= SEATS && L.players.every(isPlayer) && L.players.some((p) => p.you) && Array.isArray(L.chat))) L = null;
   if (L) L.chat = L.chat.filter((m) => m && typeof m.text === 'string' && (m.sys || m.you || PS.animalInfo(m.animal))).slice(-200);
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch (e) { /* ignore */ } };
+  const save = () => { if (SRV.on()) return; try { localStorage.setItem(KEY, JSON.stringify(L)); } catch (e) { /* ignore */ } };
   const rand = (a, b) => a + Math.random() * (b - a);
   const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
   const now = () => Date.now();
   const joined = () => L.players.filter((p) => p.status === 'joined');
-  const pot = () => joined().length * L.stake;
+  const pot = () => (L.server ? L.pot : joined().length * L.stake);
   const me = () => L.players.find((p) => p.you);
 
   function create({ matchId, stake, invited, type = 'Private' }) {
@@ -104,6 +104,8 @@
   let typing = null; // name of a friend who is typing
   function tick() {
     if (!L || (L.phase && L.phase !== 'waiting')) return;
+    const cdown = $('#lb-countdown'); if (cdown) cdown.textContent = countdown();
+    if (L.server) return; // real players: sync() brings their news
     let changed = false;
     L.players.forEach((p) => {
       if (!p.you && p.status === 'joined' && !p.picks && p.picksDue && now() >= p.picksDue) {
@@ -129,10 +131,9 @@
       if (joined().length >= SEATS && !L.fullCounted) { L.fullCounted = true; if (window.STATS) STATS.add('fullHouse'); }
       save(); update();
     }
-    const cd = $('#lb-countdown'); if (cd) cd.textContent = countdown();
   }
   function say(p, text) {
-    if (!L || p.status !== 'joined') return;
+    if (!L || L.server || p.status !== 'joined') return;
     typing = p.name; drawChat();
     setTimeout(() => {
       typing = null;
@@ -149,6 +150,11 @@
     if (error) { if (text) toast(error); return false; }
     const wait = chatLimit();
     if (wait) { toast(`Easy, captain! Wait ${Math.ceil(wait / 1000)} seconds.`); return false; }
+    if (L.server) {
+      const msg = { from: me().name, you: true, text }; L.chat.push(msg); drawChat();
+      SRV.message(L.id, 'text', text).then(() => SRV.lobby(), (e) => { if (L) L.chat = L.chat.filter((m) => m !== msg); drawChat(); toast(e.message); }).catch(() => {});
+      return true;
+    }
     L.chat.push({ from: me().name, you: true, text });
     if (window.STATS) STATS.add('chats');
     save(); drawChat();
@@ -200,7 +206,7 @@
   function boardHTML() {
     const rows = joined();
     return `<div class="tr th"><span>#</span><span>PLAYER</span><span>PICKS</span><span>BONUS</span><span>PTS</span></div>
-      ${rows.map((p, i) => `<div class="tr ${p.you ? 'me' : ''}"><span class="rk r${i + 1}">${i + 1}</span><span class="pl"><span class="mini">${PS.animal(p.you ? PS.look().animal : p.animal)}</span>${esc(p.you ? `${p.name} (you)` : p.name)}</span><span class="pk-st ${p.picks ? 'ok' : ''}">${p.picks ? '✓' : '…'}</span><span>0</span><span class="pts">0</span></div>`).join('')}
+      ${rows.map((p, i) => `<div class="tr ${p.you ? 'me' : ''}"><span class="rk r${i + 1}">${i + 1}</span><span class="pl"><span class="mini">${PS.animal(p.you ? PS.look().animal : p.animal)}</span>${esc(p.you ? `${p.name} (you)` : p.name)}</span><span class="pk-st ${p.picks || p.ready ? 'ok' : ''}">${p.picks || p.ready ? '✓' : '…'}</span><span>0</span><span class="pts">0</span></div>`).join('')}
       <p class="board-note">${I(P.clock, '#7F95A0', 13, 2.4)} Everyone starts at 0. Picks and live questions score points once the match starts.</p>`;
   }
   function chatHTML() {
@@ -213,7 +219,7 @@
   }
 
   /* ---------- render ---------- */
-  let rendered = false;
+  let rendered = false; let seen = ''; let chatSeen = 0; // the last lobby and chat message drawn from the server
   const screen = () => document.getElementById('screen-lobby');
   function render() {
     const m = APP.match(L.matchId);
@@ -231,7 +237,7 @@
       </div>
 
       <div class="ticket">
-        <div class="t-top"><span class="lg" style="--dot:${lg.color}">${esc(lg.name)}</span><span class="t-type">${L.joinedByCode ? `${esc(L.players.find((x) => x.host).name.toUpperCase())}'S LOBBY` : 'YOUR LOBBY'}</span></div>
+        <div class="t-top"><span class="lg" style="--dot:${lg.color}">${esc(lg.name)}</span><span class="t-type">${(L.server ? !me().host : L.joinedByCode) ? `${esc(L.players.find((x) => x.host).name.toUpperCase())}'S LOBBY` : 'YOUR LOBBY'}</span></div>
         <div class="t-teams">
           <div class="t-team">${crest(m.home, 56)}<b>${esc(TEAMS[m.home][0])}</b></div>
           <div class="t-vs"><span>VS</span><small>${esc(APP.whenLabel(m))}</small></div>
@@ -266,6 +272,7 @@
     rendered = true;
     drawHead(); scrollChat();
   }
+  const lastChat = (s) => (s.chat.length ? s.chat[s.chat.length - 1].id : 0);
   function drawHead() {
     const n = joined().length; const pending = L.players.filter((p) => p.status === 'invited').length;
     const st = $('#lb-state');
@@ -330,6 +337,35 @@
       if (!rendered || !screen().innerHTML) { shownPot = pot(); render(); } else update();
       const tab = document.querySelector('#tabbar [data-go="matches"]'); if (tab) tab.classList.add('has-lobby');
     },
+    // The lobby as the server sees it (null: you are not in one).
+    sync(s, first) {
+      const old = L;
+      if (!s) {
+        if (!old) return;
+        L = null; rendered = false; closeSheet(); screen().innerHTML = '';
+        const tab = document.querySelector('#tabbar [data-go="matches"]'); if (tab) tab.classList.remove('has-lobby', 'is-live');
+        GAME.reset();
+        if (screen().classList.contains('is-active')) APP.go('matches');
+        return;
+      }
+      const same = old && old.server && old.id === s.id;
+      if (!same) { rendered = false; GAME.reset(); }
+      APP.addMatch(s.match);
+      const text = (m) => ({ id: m.id, sys: m.kind === 'system', you: m.you, from: m.from || 'Former captain', animal: m.animal || 'shark', text: m.text });
+      L = {
+        server: true, id: s.id, code: s.code, phase: s.phase, stake: s.stake, type: s.type, matchId: s.match.id, pot: s.pot, next: s.game ? s.game.next : 2,
+        players: s.players.slice(0, SEATS), chat: s.chat.filter((m) => m.kind !== 'emote').map(text),
+        game: same ? old.game : null, xp: same ? old.xp : null, collected: true,
+      };
+      if (same) L.players.forEach((p) => { const was = old.players.find((x) => x.id === p.id); p.justJoined = p.status === 'joined' && (!was || was.status !== 'joined'); });
+      const tab = document.querySelector('#tabbar [data-go="matches"]'); if (tab) tab.classList.add('has-lobby');
+      GAME.sync(s, same ? old : null);
+      if (first && !same) return;
+      if (L.phase === 'waiting') {
+        const sig = JSON.stringify([s.players, s.phase]); if (sig !== seen) { seen = sig; update(); } else if (lastChat(s) !== chatSeen) drawChat();
+      } else if (lastChat(s) !== chatSeen) drawChat();
+      chatSeen = lastChat(s);
+    },
     closeSheet,
     copy() {
       const done = () => toast(`Lobby code #${L.code} copied`);
@@ -338,13 +374,19 @@
     quick(btn) { send(btn.textContent); },
     wave(name) { send(`👋 ${name}!`); },
     invite() {
-      const inLobby = new Set(L.players.map((p) => p.name));
+      const inLobby = new Set(L.players.filter((p) => !L.server || p.status !== 'declined').map((p) => p.name));
       const free = SEATS - L.players.filter((p) => p.status !== 'declined').length;
       const list = PS.friends().filter((f) => !inLobby.has(f.name)).slice(0, 8);
       sheet('INVITE CREW', `<p class="sh-sub">${free > 0 ? `${free} ${free === 1 ? 'seat' : 'seats'} left in this lobby` : 'The lobby is full'}</p>
-        <div class="inv-list">${list.map((f) => `<div class="inv"><span class="mini big">${PS.animal(f.animal)}</span><div class="grow"><b>${esc(f.name)}</b><small>${f.online ? '● Online now' : 'Offline'} · LV ${f.level}</small></div><button class="addbtn" ${free > 0 ? '' : 'disabled'} onclick="LOBBY.add('${esc(f.name)}')">${I(P.userplus, '#fff', 15, 2.8)} INVITE</button></div>`).join('')}</div>`);
+        <div class="inv-list">${list.map((f) => `<div class="inv"><span class="mini big">${PS.animal(f.animal)}</span><div class="grow"><b>${esc(f.name)}</b><small>${f.online ? '● Online now' : 'Offline'} · LV ${f.level}</small></div><button class="addbtn" ${free > 0 ? '' : 'disabled'} onclick="LOBBY.add('${esc(f.name)}')">${I(P.userplus, '#fff', 15, 2.8)} INVITE</button></div>`).join('') || '<p class="sh-text">No friends to invite. Share the lobby code instead.</p>'}</div>`);
     },
-    add(name) {
+    async add(name) {
+      if (L.server) {
+        const fr = PS.friends().find((x) => x.name === name); if (!fr) return;
+        const n = await SRV.act('invite_friends', { p_lobby: L.id, p_friends: [fr.id] }, { lobby: true });
+        if (n !== null) { closeSheet(); toast(`Invite sent to ${name}`); }
+        return;
+      }
       // a declined seat can be reused
       const di = L.players.findIndex((p) => p.status === 'declined');
       if (di === -1 && L.players.length >= SEATS) { toast('The lobby is full'); return; }
@@ -359,8 +401,13 @@
       sheet('LEAVE LOBBY?', `<p class="sh-text">The match hasn't started, so your <b>${fmt(L.stake)} coins</b> entry goes back to your balance. Your crew stays in the lobby without you.</p>
         <div class="sh-btns"><button class="btn stay" onclick="LOBBY.closeSheet()">STAY</button><button class="btn go" onclick="LOBBY.confirmLeave()">LEAVE</button></div>`);
     },
-    confirmLeave() {
+    async confirmLeave() {
       if (L.phase && L.phase !== 'waiting') return;
+      if (L.server) {
+        const c = L.code; if (await SRV.act('leave_lobby', { p_lobby: L.id }, { lobby: true }) === null) return;
+        toast(`You left lobby #${c}. Entry refunded.`);
+        return;
+      }
       APP.addCoins(L.stake);
       GAME.reset();
       // The party was not played, so it does not count in your stats.

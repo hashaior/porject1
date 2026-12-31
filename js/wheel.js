@@ -19,10 +19,10 @@
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } };
   const saveSpin = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* ignore */ } };
   let memory = load(); // also kept in memory in case storage is blocked
-  const canSpin = () => memory.last !== today();
+  const canSpin = () => (SRV.on() ? !SRV.me().spun : memory.last !== today());
   const untilMidnight = () => {
     const now = new Date(); const end = new Date(now); end.setHours(24, 0, 0, 0);
-    let s = Math.floor((end - now) / 1000);
+    let s = Math.max(0, Math.floor(((SRV.on() ? SRV.me().endsAt : end) - now) / 1000));
     const h = String(Math.floor(s / 3600)).padStart(2, '0'); s %= 3600;
     return `${h}:${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   };
@@ -84,7 +84,7 @@
           <button class="wm-hub" id="wm-hub" ${ready ? '' : 'disabled'}>SPIN</button>
         </div>
         <div class="wm-foot" id="wm-foot">${footer()}</div>
-        <button class="wm-reset" id="wm-reset">Reset daily spin (demo)</button>
+        ${SRV.on() ? '' : '<button class="wm-reset" id="wm-reset">Reset daily spin (demo)</button>'}
       </div>
       <div class="wm-result" id="wm-result" hidden></div>
     </div>`);
@@ -92,7 +92,7 @@
     m.querySelector('.wm-dim').onclick = () => !spinning && close();
     document.getElementById('wm-close').onclick = () => !spinning && close();
     document.getElementById('wm-hub').onclick = spin;
-    document.getElementById('wm-reset').onclick = () => { memory = {}; saveSpin(memory); refreshButton(); open(); };
+    if (!SRV.on()) document.getElementById('wm-reset').onclick = () => { memory = {}; saveSpin(memory); refreshButton(); open(); };
     wireFoot();
     clearInterval(timer);
     timer = setInterval(() => { const t = document.getElementById('wm-countdown'); if (t) t.textContent = untilMidnight(); }, 1000);
@@ -109,10 +109,15 @@
     for (let i = 0; i < N; i++) { r -= SLICES[i].weight; if (r < 0) return i; }
     return 0;
   }
-  function spin() {
+  async function spin() {
     if (spinning || !canSpin()) return;
     spinning = true;
-    const i = pick();
+    let i;
+    if (SRV.on()) { // the server chooses where it stops
+      try { i = (await SRV.rpc('spin_wheel'))[0].slice_id; } catch (e) { spinning = false; APP.toast(e.message); SRV.refresh().catch(() => {}); return; }
+      SRV.me().spun = true;
+      if (!document.getElementById('wm-spinner')) { spinning = false; SRV.refresh().catch(() => {}); return; }
+    } else i = pick();
     const jitter = (Math.random() - 0.5) * (SEG * 0.6);
     const current = ((rotation % 360) + 360) % 360;
     const target = (360 - i * SEG + jitter) % 360;
@@ -133,7 +138,7 @@
   }
   function finish(i) {
     spinning = false;
-    memory = { last: today() }; saveSpin(memory);
+    if (!SRV.on()) { memory = { last: today() }; saveSpin(memory); }
     if (window.STATS) { STATS.add('spins'); STATS.max('wheelBest', SLICES[i].coins); }
     if (window.LEVELS) setTimeout(() => LEVELS.add(15, '#wm-wheel'), 1800);
     refreshButton();
@@ -150,6 +155,7 @@
         <p>The wheel landed on <b>${s.label}</b>. Come back tomorrow for another free spin!</p><button class="wr-btn" id="wr-ok">OK</button></div>`;
     }
     res.hidden = false;
+    if (SRV.on()) SRV.refresh({ from: s.coins ? res.querySelector('.wr-coins') : null }).catch(() => {});
     if (s.coins) {
       APP.addCoins(s.coins, res.querySelector('.wr-coins'));
       if (window.FX) { FX.sfx(s.coins >= 500 ? 'jackpot' : 'correct'); FX.burst(res.querySelector('.wr-coins')); FX.buzz([40, 60, 40]); }
@@ -157,7 +163,7 @@
     document.getElementById('wr-ok').onclick = () => { res.hidden = true; };
   }
 
-  window.WHEEL = { open };
+  window.WHEEL = { open, refresh: refreshButton };
   addButton();
   setInterval(refreshButton, 30000);
 })();

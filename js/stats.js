@@ -14,7 +14,7 @@
   // Ignore damaged saved numbers.
   Object.keys(BASE).forEach((k) => { S[k] = VALID.int(S[k], 0, 1e9, BASE[k]); });
   ['claimed', 'seen'].forEach((k) => { S[k] = Array.isArray(S[k]) ? S[k].filter((x) => typeof x === 'string') : []; });
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } };
+  const save = () => { if (SRV.on()) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } };
   const listeners = [];
   const changed = () => { save(); listeners.forEach((fn) => fn()); };
 
@@ -41,8 +41,15 @@
       if (S.fresh) return { ...S }; // a new player has no earlier seasons
       return { ...S, matches: S.matches + PAST.matches, wins: S.wins + PAST.wins, hosted: S.hosted + PAST.hosted };
     },
-    add(key, n = 1) { S[key] = (S[key] || 0) + n; changed(); },
-    max(key, v) { if (v > (S[key] || 0)) { S[key] = v; changed(); } },
+    // On the server the database counts; hydrate() brings its numbers.
+    add(key, n = 1) { if (SRV.on()) return; S[key] = (S[key] || 0) + n; changed(); },
+    max(key, v) { if (SRV.on()) return; if (v > (S[key] || 0)) { S[key] = v; changed(); } },
+    hydrate(s, claimed) {
+      const next = { fresh: true, claimed, seen: S.server ? S.seen : null, server: true };
+      Object.keys(BASE).forEach((k) => { next[k] = s[k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)] || 0; });
+      const same = JSON.stringify(next) === JSON.stringify(S);
+      S = next; if (!same) changed();
+    },
     onChange(fn) { listeners.push(fn); },
     achievements(ctx) {
       return ACHIEVEMENTS.map((a) => {
@@ -53,6 +60,7 @@
     claim(id) { if (!S.claimed.includes(id)) { S.claimed.push(id); changed(); } },
     // Returns achievements that became complete since the last call (for the "unlocked" toast).
     newlyDone(ctx) {
+      if (!S.seen) { S.seen = STATS.achievements(ctx).filter((a) => a.done).map((a) => a.id); return []; } // just signed in: nothing is news
       const fresh = STATS.achievements(ctx).filter((a) => a.done && !S.seen.includes(a.id));
       if (fresh.length) { fresh.forEach((a) => S.seen.push(a.id)); save(); }
       return fresh;
