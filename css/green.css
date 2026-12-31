@@ -32,9 +32,9 @@
 #screen-results .title p { color: #9DB5A6; }
 
 /* Sheet title plates: dark green with a lime edge instead of wood */
-:is(.ds-plate, .wm-plate, .auth .plate, #screen-market .plate, #screen-profile .plate, #screen-results .plate, #screen-lobby .plate, #screen-lobby.classic .plate) { background: linear-gradient(180deg, #1E4A30, #0E2A1B); border: 2px solid #C6F24A; box-shadow: 0 4px 0 rgba(0, 0, 0, .45);
+:is(.ds-plate, .wm-plate, .wr-plate, .auth .plate, #screen-market .plate, #screen-profile .plate, #screen-results .plate, #screen-lobby .plate, #screen-lobby.classic .plate) { background: linear-gradient(180deg, #1E4A30, #0E2A1B); border: 2px solid #C6F24A; box-shadow: 0 4px 0 rgba(0, 0, 0, .45);
   font: italic 800 17px/1.2 Manrope, sans-serif; letter-spacing: .6px; text-transform: uppercase; color: #fff; text-shadow: none; }
-:is(.ds-plate, .wm-plate, .auth .plate, #screen-market .plate, #screen-profile .plate, #screen-results .plate, #screen-lobby .plate, #screen-lobby.classic .plate)::before, :is(.ds-plate, .wm-plate, .auth .plate, #screen-market .plate, #screen-profile .plate, #screen-results .plate, #screen-lobby .plate, #screen-lobby.classic .plate)::after { display: none; }
+:is(.ds-plate, .wm-plate, .wr-plate, .auth .plate, #screen-market .plate, #screen-profile .plate, #screen-results .plate, #screen-lobby .plate, #screen-lobby.classic .plate)::before, :is(.ds-plate, .wm-plate, .wr-plate, .auth .plate, #screen-market .plate, #screen-profile .plate, #screen-results .plate, #screen-lobby .plate, #screen-lobby.classic .plate)::after { display: none; }
 /* Pick answers: dark green buttons, lime when chosen */
 #screen-lobby .pkd-opt { background: linear-gradient(180deg, #2C6A43, #184A2C) !important; text-shadow: 0 2px 0 rgba(0, 0, 0, .35); box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .3); }
 #screen-profile .name h1 { background: none; -webkit-text-fill-color: currentColor; -webkit-text-stroke: 0; color: #fff; filter: none; font: italic 800 30px/1.1 Manrope, sans-serif; letter-spacing: -.8px; text-shadow: 0 3px 0 rgba(0, 0, 0, .35); }

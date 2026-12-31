@@ -177,7 +177,7 @@
   /* =====================================================================
      COINS THAT FLY TO THE BALANCE + COUNTING BALANCE
      ===================================================================== */
-  const COIN_SVG = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#F2B84B" stroke="#1B1230" stroke-width="2"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#B8741F" stroke-width="1.6"/><path d="m12 8 1.2 2.5 2.7.4-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.4z" fill="#FFF4C9"/></svg>';
+
   // The balance number that is on screen right now (screens draw their own top bars).
   function balanceTarget() {
     const els = [...document.querySelectorAll('[data-bal-num]')].filter((el) => {
@@ -198,7 +198,7 @@
     flight = { lands: performance.now() + first };
     for (let i = 0; i < n; i++) {
       const c = document.createElement('div');
-      c.className = 'fx-coin'; c.innerHTML = COIN_SVG;
+      c.className = 'fx-coin'; c.innerHTML = coinImg(26);
       c.style.left = `${start.x}px`; c.style.top = `${start.y}px`;
       phone().appendChild(c);
       const a = Math.random() * Math.PI * 2; const r = 26 + Math.random() * 40;

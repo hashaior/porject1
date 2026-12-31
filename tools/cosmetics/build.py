@@ -1,4 +1,4 @@
-# Models and renders the 12 Wardrobe items for Sharko Matches.
+# Models and renders the 12 Wardrobe items and the coin (assets/img/coin.webp) for Sharko Matches.
 # Run:  blender -b --factory-startup -P tools/cosmetics/build.py -- OUT_DIR [samples] [item item ...]
 # Writes OUT_DIR/<item>.png (transparent, trimmed, ink outline) and OUT_DIR/anchors.json.
 #
@@ -423,7 +423,18 @@ def chain():
     slab('star', star(5, .27, .13, 4), .07, g, .022, c + Vector((0, -.06, 0)))
     return (0, -.6, 0)
 
-ITEMS = {'crown': crown, 'viking': viking, 'beanie': beanie, 'wizard': wizard, 'pirate': pirate, 'shades': shades, 'hearts': hearts, 'goggles': goggles, 'monocle': monocle, 'eyepatch': eyepatch, 'scarf': scarf, 'chain': chain}
+def coin():
+    """The Sharko coin: a shark fin over a wave, facing the camera."""
+    rim, field, light = mat('rim', srgb('#F9B21F'), .45, .26, .5), mat('field', srgb('#E08410'), .35, .38, .3), mat('mark', srgb('#FFDF7A'), .25, .25, .5)
+    a = lathe('rim', [(.78, .02), (.8, .075), (.86, .1), (.95, .1), (1.0, .06), (1.0, -.12), (.96, -.15), (.002, -.15)], rim, 160); b = lathe('field', [(.002, .03), (.5, .03), (.79, .03), (.8, -.05)], field, 128)
+    for o in (a, b): o.rotation_euler = (pi / 2, 0, 0)
+    q = lambda p, c, e, n=14: [tuple(Vector(p) * (1 - t) ** 2 + Vector(c) * 2 * t * (1 - t) + Vector(e) * t * t) for t in (i / n for i in range(n))]
+    slab('fin', q((-.5, -.2), (-.18, .42), (.34, .56)) + q((.34, .56), (.1, .1), (.44, -.2)) + q((.44, -.2), (0, -.12), (-.5, -.2)), .1, light, .035, (0, -.06, 0))
+    w = lambda x, d: (x, -.38 + .055 * sin(x * 9) + d); xs = [-.56 + 1.12 * i / 40 for i in range(41)]
+    slab('wave', [w(x, .06) for x in xs] + [w(x, -.06) for x in xs[::-1]], .09, light, .03, (0, -.055, 0))
+    return (0, 0, 0)
+
+ITEMS = {'coin': coin, 'crown': crown, 'viking': viking, 'beanie': beanie, 'wizard': wizard, 'pirate': pirate, 'shades': shades, 'hearts': hearts, 'goggles': goggles, 'monocle': monocle, 'eyepatch': eyepatch, 'scarf': scarf, 'chain': chain}
 
 # ---------------------------------------------------------------- render, outline, trim
 def blur_max(a, r):
@@ -442,7 +453,7 @@ if os.path.exists(p_meta): meta = json.load(open(p_meta))
 for key, make in ITEMS.items():
     if ONLY and key not in ONLY: continue
     sc = reset(); anchor = Vector(make()); bpy.context.view_layer.update()
-    tilt = TILT; up = Vector((0, sin(tilt), cos(tilt))); right = Vector((1, 0, 0)); fwd = Vector((0, cos(tilt), -sin(tilt)))
+    tilt = math.radians(3) if key == 'coin' else TILT; up = Vector((0, sin(tilt), cos(tilt))); right = Vector((1, 0, 0)); fwd = Vector((0, cos(tilt), -sin(tilt)))
     dg = bpy.context.evaluated_depsgraph_get(); X = []; Z = []
     for o in sc.objects:
         if o.type != 'MESH': continue
@@ -452,8 +463,8 @@ for key, make in ITEMS.items():
     cam = sc.camera; cam.data.ortho_scale = span; cam.location = right * cx + up * cz - fwd * 12; cam.rotation_euler = (pi / 2 - tilt, 0, 0); cam.data.clip_end = 60
     raw = os.path.join(OUT, f'_{key}.png'); sc.render.filepath = raw; bpy.ops.render.render(write_still=True)
     im = bpy.data.images.load(raw); im.colorspace_settings.name = 'Non-Color'; a = np.empty(RES * RES * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(RES, RES, 4)[::-1]
-    # straight alpha in, dark ink line behind (like the drawn crew portraits)
-    al = a[..., 3]; line = blur_max(al, RES * .0085); ink = np.array(srgb('#000000') if False else (.085, .055, .15), np.float32)
+    # straight alpha in, dark ink line behind (like the drawn crew portraits); thicker on the coin, which is shown small
+    al = a[..., 3]; line = blur_max(al, RES * (.02 if key == 'coin' else .0085)); ink = np.array(srgb('#000000') if False else (.085, .055, .15), np.float32)
     oa = al + line * (1 - al); rgb = (a[..., :3] * al[..., None] + ink * (line * (1 - al))[..., None]) / np.maximum(oa, 1e-5)[..., None]
     ys, xs = np.where(oa > .02); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
     out = np.dstack([rgb, oa])[y0:y1, x0:x1]; h, w = out.shape[:2]

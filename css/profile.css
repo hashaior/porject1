@@ -10,7 +10,7 @@
 #screen-profile .status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 30px;font-weight:700;font-size:15px;position:relative;z-index:2}
 #screen-profile .topbar{display:flex;justify-content:space-between;align-items:center;padding:8px 16px 0;position:relative;z-index:2}
 #screen-profile .bal{display:flex;align-items:center;gap:12px;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:6px}
-#screen-profile .coin{width:34px;height:34px;border-radius:50%;background:linear-gradient(180deg,#FFE08A,#D9962B);border:1.5px solid #8A5A12;display:grid;place-items:center}
+#screen-profile .coin{width:34px;height:34px;background:url(../assets/img/coin.webp) center/contain no-repeat}
 #screen-profile .bal small{display:block;font-size:10px;color:var(--mut);font-weight:500}
 #screen-profile .bal b{font-size:17px;font-weight:800}
 #screen-profile .btn-gold{background:linear-gradient(180deg,#D8FA74,#B9E63E);color:var(--goldTxt);border:1px solid rgba(255,241,194,.6);box-shadow:inset 0 -3px 0 rgba(95,130,20,.6),0 4px 14px rgba(198,242,74,.35);font-weight:800}

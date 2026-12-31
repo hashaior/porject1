@@ -50,6 +50,9 @@ const TEAMS = {
 const CRESTS = new Set(['ARS', 'ATM', 'AVL', 'B04', 'BAR', 'BEI', 'BHA', 'BVB', 'CHE', 'CRY', 'EVE', 'FCB', 'HBS', 'HHA', 'HTA', 'INT', 'JUV', 'LIV', 'MCI', 'MHA', 'MIL', 'MTA', 'MUN', 'NAP', 'NEW', 'RBL', 'RMA', 'ROM', 'RSO', 'SEV', 'TOT', 'VIL', 'WHU']);
 const crestImg = (abbr) => (CRESTS.has(abbr) ? `<img src="assets/img/crests/${abbr}.webp" alt="" draggable="false">` : '');
 
+// The Sharko coin, used everywhere coins are shown (assets/img/coin.webp, made with tools/cosmetics/build.py).
+const coinImg = (size = 16) => `<img class="coin-img" src="assets/img/coin.webp" width="${size}" height="${size}" alt="" draggable="false">`;
+
 // The first three cards are exactly the ones in the design.
 // 'sat' / 'sun' mean the coming Saturday / Sunday.
 const FEATURED = [
