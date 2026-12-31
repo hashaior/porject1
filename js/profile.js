@@ -128,7 +128,7 @@
     settings: { sound: true, alerts: true, reminders: true, vibration: true, online: true, lang: 'en' },
   };
   try { Object.assign(STATE, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* use defaults */ }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(STATE)); } catch (e) { /* ignore */ } };
+  const save = () => { if (SRV.on()) return; try { localStorage.setItem(KEY, JSON.stringify(STATE)); } catch (e) { /* ignore */ } };
   const COUNTRIES = ['Israel', 'England', 'Spain', 'Italy', 'Germany', 'France', 'USA', 'Other'];
   const FAV_TEAM_KEYS = ['MTA', 'HBS', 'MHA', 'HTA', 'BEI', 'LIV', 'MCI', 'ARS', 'RMA', 'BAR', 'INT', 'FCB'];
   // What was saved in the browser can be edited or damaged, so check it before using it.
@@ -144,8 +144,9 @@
   const toast = (m) => window.APP && APP.toast(m);
   const userName = () => (window.APP ? APP.userName() : 'CaptainOr');
   const handle = () => userName().toLowerCase().replace(/[^a-z0-9]+/g, '_');
-  const FRIEND_CODE = 'OR-4827';
-  const inviteLink = () => `https://sharko.app/join/${FRIEND_CODE}`;
+  let FRIEND_CODE = 'OR-4827';
+  // On the server the link opens this app and sends the friend request (see js/auth.js).
+  const inviteLink = () => (SRV.on() ? `${location.origin}${location.pathname}?friend=${FRIEND_CODE}` : `https://sharko.app/join/${FRIEND_CODE}`);
   const teamLabel = (k) => (typeof TEAMS !== 'undefined' && TEAMS[k] ? TEAMS[k][0] : k);
   const fmtBirthday = (iso) => { if (!iso) return 'Not set'; const d = new Date(`${iso}T12:00:00`); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); };
   const escA = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -206,7 +207,7 @@
   <div class="sec"><h2>FRIENDS <span class="chip">${FRIENDS.length}</span></h2><span class="link" onclick="PS.openFriends()">See all ›</span></div>
   <div class="friends">
     <div class="fr add" onclick="PS.openAdd()"><div class="av">${I(P.userplus, '#8BEB6E', 24, 2.4)}</div><span>Invite</span></div>
-    ${friends.map(([k, n, on], i) => `<div class="fr" onclick="PS.openFriend(${i})"><div class="av"><div class="clip">${animal(k)}</div>${on ? '<span class="on"></span>' : ''}</div><span>${n}</span></div>`).join('')}
+    ${friends.map(([k, n, on], i) => `<div class="fr" onclick="PS.openFriend(${i})"><div class="av"><div class="clip">${animal(k)}</div>${on ? '<span class="on"></span>' : ''}</div><span>${escA(n)}</span></div>`).join('')}
   </div>
 
   <div class="sec"><h2>MY DETAILS</h2><span class="link" style="display:flex;gap:4px;align-items:center" onclick="PS.openEdit()">${I(P.pencil, '#D6F57A', 13, 2.6)} Edit</span></div>
@@ -240,24 +241,29 @@
 
   /* ============ ADD FRIEND ============ */
   const sentReq = new Set(['Noa Mizrahi']);
-  const SUGGESTED = [['crab', 'Tomer Levi', '@tomer_l', '4 mutual friends'], ['puffer', 'Eden Cohen', '@edenc', 'Also a Maccabi fan'], ['turtle', 'Noa Mizrahi', '@noa.m', '2 mutual friends'], ['octopus', 'Yael Ben-David', '@yael_bd', 'In your contacts'],
+  let SUGGESTED = [['crab', 'Tomer Levi', '@tomer_l', '4 mutual friends'], ['puffer', 'Eden Cohen', '@edenc', 'Also a Maccabi fan'], ['turtle', 'Noa Mizrahi', '@noa.m', '2 mutual friends'], ['octopus', 'Yael Ben-David', '@yael_bd', 'In your contacts'],
     ['shark', 'Amir Katz', '@amirk', '3 mutual friends'], ['crab', 'Lihi Peretz', '@lihi.p', 'Plays Ligat Ha\'Al lobbies'], ['puffer', 'Omri Shalev', '@omri_s', '1 mutual friend'], ['octopus', 'Shani Azulay', '@shani_a', 'Also a Liverpool fan'],
     ['turtle', 'Guy Friedman', '@guyf', '5 mutual friends'], ['shark', 'Maor Biton', '@maor.b', 'Top 10 this week'], ['crab', 'Rina Golan', '@rina_g', 'In your contacts'], ['puffer', 'Erez Dahan', '@erezd', '2 mutual friends']];
   const personRow = ([k, n, h, m]) => { const sent = sentReq.has(n); return `<div class="person" data-q="${escA((n + ' ' + h).toLowerCase())}"><div class="pa">${animal(k)}</div><div class="grow"><div class="n">${escA(n)}</div><div class="h">${escA(h)} · ${escA(m)}</div></div><div class="addbtn ${sent ? 'sent' : ''}" onclick="PS.sendReq(this,'${escA(n)}')">${sent ? '✓ SENT' : `${I(P.userplus, '#fff', 15, 2.8)} ADD`}</div></div>`; };
+  // Friend requests waiting for your answer, then people you may know.
+  let REQUESTS = [];
+  const requestRow = (r) => `<div class="person"><div class="pa">${animal(r.animal)}</div><div class="grow"><div class="n">${escA(r.name)}</div><div class="h">Level ${r.level}</div></div><div class="addbtn" onclick="PS.answerReq('${r.id}',true)">ACCEPT</div><div class="addbtn sent" onclick="PS.answerReq('${r.id}',false)" aria-label="Decline ${escA(r.name)}">✕</div></div>`;
+  const addListHTML = (ppl) => `${REQUESTS.length ? `<div class="subh"><b>FRIEND REQUESTS · ${REQUESTS.length}</b></div><div class="sug">${REQUESTS.map(requestRow).join('')}</div>` : ''}
+    <div class="subh"><b>SUGGESTED FOR YOU</b><span class="link" onclick="PS.openSuggested()">See all ›</span></div>
+    <div class="sug">${ppl.map(personRow).join('') || '<p class="sh-p">No suggestions yet. Share your code, or play a match: people you play with show up here.</p>'}</div>`;
   function addHTML() {
     const ppl = SUGGESTED.slice(0, 4);
     return `<div class="dim" onclick="PS.closeSheet()"></div><div class="sheet tallsheet">
     <div class="plate">ADD FRIENDS</div>
     <div class="close" onclick="PS.closeSheet()">${I(P.x, '#fff', 16, 3.2)}</div>
-    <div class="search" style="margin-top:14px">${I('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', '#9DB5A6', 20, 2.4)}<input id="friend-search" maxlength="50" placeholder="Search by username or phone" oninput="PS.searchPeople(this.value)"></div>
+    <div class="search" style="margin-top:14px">${I('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', '#9DB5A6', 20, 2.4)}<input id="friend-search" maxlength="50" placeholder="${SRV.on() ? 'Captain name or friend code' : 'Search by username or phone'}" autocomplete="off" autocapitalize="none" oninput="PS.searchPeople(this.value)"></div>
     <div class="ways">
       <div class="way purple" onclick="PS.openShare()">${I('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>', '#fff', 22, 2.6)}SHARE LINK</div>
       <div class="act teal" style="height:78px" onclick="PS.openContacts()">${I('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>', '#fff', 22, 2.6)}CONTACTS</div>
       <div class="act gold" style="height:78px" onclick="PS.openQR()">${I('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>', '#0B1A12', 22, 2.6)}QR CODE</div>
     </div>
-    <div class="code"><div><div class="k">Your friend code</div><div class="v">OR-4827</div></div><div class="copy btn-gold" onclick="PS.copyCode()">${I('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>', '#0B1A12', 16, 2.6)}COPY</div></div>
-    <div class="subh"><b>SUGGESTED FOR YOU</b><span class="link" onclick="PS.openSuggested()">See all ›</span></div>
-    <div class="sug">${ppl.map(([k, n, h, m]) => { const sent = sentReq.has(n); return `<div class="person" data-q="${(n + ' ' + h).toLowerCase()}"><div class="pa">${animal(k)}</div><div class="grow"><div class="n">${n}</div><div class="h">${h} · ${m}</div></div><div class="addbtn ${sent ? 'sent' : ''}" onclick="PS.sendReq(this,'${n}')">${sent ? '✓ SENT' : `${I(P.userplus, '#fff', 15, 2.8)} ADD`}</div></div>`; }).join('')}</div>
+    <div class="code"><div><div class="k">Your friend code</div><div class="v">${FRIEND_CODE}</div></div><div class="copy btn-gold" onclick="PS.copyCode()">${I('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>', '#0B1A12', 16, 2.6)}COPY</div></div>
+    <div id="add-list">${addListHTML(ppl)}</div>
   </div>`;
   }
 
@@ -299,26 +305,26 @@
   function friendRows() {
     const q = VALID.search(friendQuery);
     const list = FRIENDS.map((f, i) => [f, i]).filter(([f]) => (friendTab === 'ALL' || f.online) && (!q || (f.name + ' ' + f.handle).toLowerCase().includes(q)));
-    if (!list.length) return '<div class="empty-inv">No friends match your search.</div>';
-    return list.map(([f, i]) => `<div class="person fl-row" onclick="PS.openFriend(${i})"><div class="pa fl-av">${animal(f.animal)}${f.online ? '<span class="fl-on"></span>' : ''}</div><div class="grow"><div class="n">${f.name} <span class="fl-lvl">LV ${f.level}</span></div><div class="h">@${f.handle} · ${f.last}</div></div><div class="fl-rate"><b>${f.rate}%</b><small>WIN RATE</small></div><span class="fl-chev">›</span></div>`).join('');
+    if (!list.length) return `<div class="empty-inv">${FRIENDS.length ? 'No friends match your search.' : 'No friends yet. Share your friend code to add the first one.'}</div>`;
+    return list.map(([f, i]) => `<div class="person fl-row" onclick="PS.openFriend(${i})"><div class="pa fl-av">${animal(f.animal)}${f.online ? '<span class="fl-on"></span>' : ''}</div><div class="grow"><div class="n">${escA(f.name)} <span class="fl-lvl">LV ${f.level}</span></div><div class="h">@${escA(f.handle)} · ${f.last}</div></div><div class="fl-rate"><b>${f.rate}%</b><small>WIN RATE</small></div><span class="fl-chev">›</span></div>`).join('');
   }
   function friendSheet(i) {
     const f = FRIENDS[i];
     const formClass = { W: 'w', D: 'd', L: 'l' };
     return `<div class="dim" onclick="PS.closeSheet()"></div><div class="sheet fr-sheet">
-    <div class="plate">${f.name.toUpperCase()}</div>
+    <div class="plate">${escA(f.name.toUpperCase())}</div>
     <div class="close" onclick="PS.closeSheet()">${I(P.x, '#fff', 16, 3.2)}</div>
     <div class="preview"><div class="big">${animal(f.animal)}</div><div>
-      <h4>${f.name}</h4><p>@${f.handle}</p>
+      <h4>${escA(f.name)}</h4><p>@${escA(f.handle)}</p>
       <div class="traits"><span class="fr-lv">LEVEL ${f.level}</span><span class="${f.online ? 'fr-online' : 'fr-off'}">${f.online ? '● ONLINE' : f.last.toUpperCase()}</span></div>
-      <p class="fr-team">${I(P.shirt, '#D6F57A', 14, 2.2)} ${f.team}</p>
+      <p class="fr-team">${I(P.shirt, '#D6F57A', 14, 2.2)} ${escA(f.team || 'No favorite team')}</p>
     </div></div>
     <div class="stats fr-stats">
       ${[['ball', '#4DA3FF', f.matches, 'Matches'], ['trophy', '#F2B84B', f.wins, 'Wins'], ['target', '#E5484D', f.rate + '%', 'Win rate'], ['flag', '#8BEB6E', f.lobbies, 'Lobbies']].map(([ic, c, v, l]) => `<div class="card stat"><div class="ic" style="background:${c}">${I(P[ic], '#1B1230', 20, 2.4)}</div><b>${v}</b><span>${l}</span></div>`).join('')}
     </div>
     <div class="fr-row2">
-      <div class="card fr-box"><small>RECENT FORM</small><div class="fr-form">${f.form.map((x) => `<i class="${formClass[x]}">${x}</i>`).join('')}</div></div>
-      <div class="card fr-box"><small>YOU VS ${f.name.toUpperCase()}</small><div class="fr-h2h"><b>${f.h2h[0]}</b><span>:</span><b>${f.h2h[1]}</b></div></div>
+      <div class="card fr-box"><small>RECENT FORM</small><div class="fr-form">${f.form.map((x) => `<i class="${formClass[x]}">${x}</i>`).join('') || '<small>No matches yet</small>'}</div></div>
+      <div class="card fr-box"><small>YOU VS ${escA(f.name.toUpperCase())}</small><div class="fr-h2h"><b>${f.h2h[0]}</b><span>:</span><b>${f.h2h[1]}</b></div></div>
     </div>
     <div class="card fr-box fr-coins"><small>COINS WON THIS SEASON</small><b>${f.coins.toLocaleString('en-US')}</b></div>
     <div class="bigbtn" onclick="PS.inviteFriend(${i})">${I(P.userplus, '#0B1A12', 22, 2.8)} INVITE TO PARTY</div>
@@ -361,8 +367,8 @@
   /* ============ EDIT PROFILE ============ */
   let editDraft = null; let editFocus = null; let editErrors = {};
   // The same rules as sign up. The phone may stay empty.
-  const free = (rule, msg) => (v) => { const r = rule(v); return !r.error && SESSION.taken(r.value) ? { value: r.value, error: msg } : r; };
-  const EDIT_RULES = { name: free(VALID.name, 'This captain name is taken.'), email: free(VALID.email, 'Another captain uses this email.'), phone: VALID.phone, birthday: VALID.birthday };
+  const free = (rule, msg) => (v) => { const r = rule(v); return !r.error && !SRV.on() && SESSION.taken(r.value) ? { value: r.value, error: msg } : r; };
+  const EDIT_RULES = { name: free(VALID.name, 'This captain name is taken.'), email: (v) => (SRV.on() && SRV.me().guest && !VALID.clean(v) ? { value: '', error: '' } : free(VALID.email, 'Another captain uses this email.')(v)), phone: VALID.phone, birthday: VALID.birthday };
   const checkEdit = (id) => {
     const inp = document.getElementById(`ed-${id}`); if (!inp) return;
     // A name you already have stays allowed, even if the rules for new names got stricter.
@@ -438,7 +444,7 @@
   }
   function shareHTML() {
     return plateSheet('SHARE LINK', `${back}
-      <p class="sh-p">Send this link to a friend. When they open it, you become friends on Sharko.</p>
+      <p class="sh-p">Send this link to a friend. ${SRV.on() ? 'When they open it and sign in, you get their friend request.' : 'When they open it, you become friends on Sharko.'}</p>
       <div class="share-box"><span id="share-link">${inviteLink()}</span></div>
       <div class="bigbtn" onclick="PS.copyLink()">${I('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>', '#0B1A12', 20, 2.6)} COPY LINK</div>
       <div class="share-msg"><small>OR COPY A READY MESSAGE</small><p id="share-text">Join my crew on Sharko! 🦈 Let's play the next big match together: ${inviteLink()}</p><button class="copy btn-gold" onclick="PS.copyMessage()">COPY MESSAGE</button></div>`, 'tallsheet');
@@ -447,6 +453,11 @@
   const CONTACTS = [['Avi Mizrahi', '+972 52-311-4410', 'crab'], ['Dana Levi', '+972 54-220-9183', 'octopus'], ['Itay Cohen', '+972 50-781-2205', null], ['Michal Ben-Ami', '+972 58-640-1172', 'turtle'], ['Ron Shapira', '+972 53-907-3388', null], ['Tal Ohana', '+972 52-115-6609', 'puffer'], ['Yossi Azoulay', '+972 54-488-0027', null]];
   const invitedContacts = new Set();
   function contactsHTML() {
+    if (SRV.on()) {
+      return plateSheet('CONTACTS', `${back}
+      <p class="sh-p">A browser can't read your contacts. Send your friends your link or code instead, and they can add you in one tap.</p>
+      <div class="bigbtn" onclick="PS.openShare()">SHARE MY LINK</div>`);
+    }
     const onApp = CONTACTS.filter((c) => c[2]); const notOn = CONTACTS.filter((c) => !c[2]);
     return plateSheet('CONTACTS', `${back}
       <p class="sh-p">Demo contacts. On a phone, Sharko asks for permission and shows who from your contacts already plays.</p>
@@ -476,7 +487,7 @@
 
   /* ============ RENDER + INTERACTIONS ============ */
   const screen = () => document.getElementById('screen-profile');
-  let view = 'profile';
+  let view = 'profile'; let searchTimer; let lastState = '';
   const render = (keepScroll) => {
     const sc = screen().querySelector('.scroll');
     const top = keepScroll && sc ? sc.scrollTop : 0;
@@ -490,14 +501,15 @@
     openProfile() { view = 'profile'; render(); },
     animal: (k) => animal(k),
     animalInfo: (k) => ANIMALS[k],
-    setAnimal(k) { STATE.animal = k; save(); render(); },
+    setAnimal(k) { STATE.animal = k; save(); if (SRV.on()) SRV.saveMe({ animal: k }); render(); },
     openWardrobe() { view = 'wardrobe'; render(); },
     openFriends() { view = 'friends'; render(); },
     openAchievements() { view = 'achievements'; render(); },
     toggleSeason() { season = !season; render(true); },
-    claim(id) {
+    async claim(id) {
       const x = STATS.achievements(achCtx()).find((a) => a.id === id);
       if (!x || !x.done || x.claimed) return;
+      if (SRV.on()) { if (await SRV.act('claim_achievement', { p_achievement: id }, { from: 'tap' }) !== null) toast(`+${x.reward} coins for ${x.name}!`); return; }
       STATS.claim(id); APP.addCoins(x.reward); if (window.LEVELS) LEVELS.add(50);
       toast(`+${x.reward} coins for ${x.name}!`);
     },
@@ -506,12 +518,22 @@
     openFriend(i) { openSheet(friendSheet(i)); },
     friendTab(t) { friendTab = t; render(true); },
     filterFriends(q) { friendQuery = q; document.getElementById('fl-list').innerHTML = friendRows(); },
-    inviteFriend(i) { PS.closeSheet(); toast(`Party invite sent to ${FRIENDS[i].name}`); },
+    async inviteFriend(i) {
+      PS.closeSheet();
+      if (SRV.on()) {
+        const f = FRIENDS[i]; const L = LOBBY.state();
+        if (!L || L.phase !== 'waiting') { toast(L ? 'Your match is still on. Invite them to the next one!' : `Pick a match and invite ${f.name}`); APP.go('matches'); return; }
+        const n = await SRV.act('invite_friends', { p_lobby: L.id, p_friends: [f.id] }, { lobby: true });
+        if (n !== null) toast(n ? `Party invite sent to ${f.name}` : `${f.name} is already in your lobby`);
+        return;
+      }
+      toast(`Party invite sent to ${FRIENDS[i].name}`);
+    },
     // Shared with the Market
     item: (k) => item(k),
     itemInfo: (k) => ({ ...ITEMS[k], rarity: RARITY[ITEMS[k].r] }),
     marketItems: () => Object.keys(ITEMS),
-    friends: () => FRIENDS.map((f) => ({ name: f.name, animal: f.animal, online: f.online, level: f.level })),
+    friends: () => FRIENDS.map((f) => ({ id: f.id, name: f.name, animal: f.animal, online: f.online, level: f.level })),
     owns: (k) => STATE.owned.includes(k),
     wearing: (k, hat, eyes, extra) => wearing(k, hat, eyes, extra),
     look: () => ({ animal: STATE.animal, hat: STATE.hat, eyes: STATE.eyes, extra: STATE.extra }),
@@ -519,6 +541,7 @@
     grant(k) {
       if (!STATE.owned.includes(k)) { STATE.owned.push(k); setTimeout(checkAchievements, 50); }
       STATE[ITEMS[k].slot] = k; save(); render(true);
+      if (SRV.on()) SRV.saveMe({ [ITEMS[k].slot]: k });
     },
     openPicker() { openSheet(pickerHTML(STATE.animal)); },
     openAdd() { openSheet(addHTML()); },
@@ -540,11 +563,20 @@
     },
     useEmailHint(btn) { document.getElementById('ed-email').value = btn.dataset.v; checkEdit('email'); },
     editSet(k, v) { readEditInputs(); editDraft[k] = v; render(true); },
-    saveEdit() {
+    async saveEdit() {
       const ids = Object.keys(EDIT_RULES); ids.forEach(checkEdit);
       const first = ids.find((id) => editErrors[id]);
       if (first) { const inp = document.getElementById(`ed-${first}`); inp.focus(); inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
       readEditInputs(); const d = editDraft;
+      if (SRV.on()) {
+        const email = VALID.email(d.email).value; const newEmail = email && email.toLowerCase() !== STATE.details.email.toLowerCase();
+        const r = await SRV.act('update_profile', { p_name: VALID.clean(d.name), p_phone: VALID.phone(d.phone).value, p_birthday: VALID.birthday(d.birthday).value || null, p_country: VALID.oneOf(d.country, COUNTRIES, 'Israel'), p_team: d.team });
+        if (r === null) return;
+        let msg = 'Profile saved';
+        if (newEmail) { try { await SRV.changeEmail(email); msg = 'Saved. Confirm the new email with the link we sent you.'; } catch (e) { msg = `Profile saved, but not the email: ${e.message}`; } }
+        view = 'profile'; render(); toast(msg);
+        return;
+      }
       STATE.details = { email: VALID.email(d.email).value, phone: VALID.phone(d.phone).value, birthday: VALID.birthday(d.birthday).value, country: VALID.oneOf(d.country, COUNTRIES, 'Israel'), team: VALID.oneOf(d.team, FAV_TEAM_KEYS, 'MTA') };
       save();
       if (VALID.clean(d.name) !== userName()) APP.setUser(d.name);
@@ -553,19 +585,45 @@
       toast('Profile saved');
     },
     openSettings() { view = 'settings'; render(); },
-    setSetting(k, v) { STATE.settings[k] = v; save(); if (k === 'lang') render(true); toast(k === 'lang' ? (v === 'he' ? 'עברית נבחרה. The Hebrew version is coming soon.' : 'English selected') : 'Saved'); },
+    setSetting(k, v) { STATE.settings[k] = v; save(); if (SRV.on()) SRV.saveMe({ settings: { ...STATE.settings } }); if (k === 'lang') render(true); toast(k === 'lang' ? (v === 'he' ? 'עברית נבחרה. The Hebrew version is coming soon.' : 'English selected') : 'Saved'); },
     setting: (k) => STATE.settings[k] !== false,
     closeSheet() { screen().querySelectorAll('.dim,.sheet').forEach((n) => n.remove()); },
     choose(k) { openSheet(pickerHTML(k)); },
-    saveAnimal(k) { STATE.animal = k; save(); PS.closeSheet(); render(true); toast(`${ANIMALS[k].name} the ${ANIMALS[k].kind} is your new avatar`); },
-    sendReq(el, n) { sentReq.add(n); el.classList.add('sent'); el.innerHTML = '✓ SENT'; toast(`Friend request sent to ${n}`); },
+    saveAnimal(k) { STATE.animal = k; save(); if (SRV.on()) SRV.saveMe({ animal: k }); PS.closeSheet(); render(true); toast(`${ANIMALS[k].name} the ${ANIMALS[k].kind} is your new avatar`); },
+    async sendReq(el, n) {
+      if (sentReq.has(n)) return;
+      if (SRV.on()) {
+        const r = await SRV.act('add_friend', { p_who: n }); if (r === null) return;
+        if (r.status === 'accepted') { el.classList.add('sent'); el.innerHTML = '✓ FRIENDS'; toast(`You and ${r.name} are now friends`); return; }
+      }
+      sentReq.add(n); el.classList.add('sent'); el.innerHTML = '✓ SENT'; toast(`Friend request sent to ${n}`);
+    },
+    async answerReq(id, yes) {
+      const r = REQUESTS.find((x) => x.id === id);
+      if (await SRV.act('answer_friend', { p_user: id, p_accept: yes }) === null) return;
+      if (yes && r) toast(`You and ${r.name} are now friends`);
+      PS.openAdd();
+    },
     searchPeople(q) {
       q = VALID.search(q);
+      if (SRV.on()) {
+        clearTimeout(searchTimer);
+        const list = document.getElementById('add-list');
+        if (q.length < 2) { list.innerHTML = addListHTML(SUGGESTED.slice(0, 4)); return; }
+        searchTimer = setTimeout(async () => {
+          let found; try { found = await SRV.rpc('find_players', { p_query: q }); } catch (e) { return; }
+          const box = document.getElementById('friend-search'); if (!box || VALID.search(box.value) !== q) return; // typed on
+          list.innerHTML = `<div class="subh"><b>CAPTAINS</b></div><div class="sug">${found.map((f) => (f.relation === 'accepted'
+            ? personRow([f.animal, f.name, `Level ${f.level}`, 'Your friend']).replace(/<div class="addbtn.*<\/div><\/div>$/, '<div class="addbtn sent">✓ FRIENDS</div></div>')
+            : personRow([f.animal, f.name, `Level ${f.level}`, 'On Sharko']))).join('') || '<p class="sh-p">No captain with this name. Check the spelling, or ask for their friend code.</p>'}</div>`;
+        }, 300);
+        return;
+      }
       screen().querySelectorAll('.person').forEach((el) => { el.style.display = !q || el.dataset.q.includes(q) ? '' : 'none'; });
     },
     copyCode() {
-      const done = () => toast('Friend code OR-4827 copied');
-      try { navigator.clipboard.writeText('OR-4827').then(done, () => toast('Your friend code: OR-4827')); } catch (e) { toast('Your friend code: OR-4827'); }
+      const done = () => toast(`Friend code ${FRIEND_CODE} copied`);
+      try { navigator.clipboard.writeText(FRIEND_CODE).then(done, () => toast(`Your friend code: ${FRIEND_CODE}`)); } catch (e) { toast(`Your friend code: ${FRIEND_CODE}`); }
     },
     tab(t) { wardTab = t; render(true); },
     equip(k) {
@@ -581,7 +639,25 @@
       STATE.extra = pick([...of('extra'), null]);
       render(true);
     },
-    saveLook() { save(); toast('Look saved'); PS.openProfile(); },
+    saveLook() { save(); if (SRV.on()) SRV.saveMe({ hat: STATE.hat, eyes: STATE.eyes, extra: STATE.extra }); toast('Look saved'); PS.openProfile(); },
+  };
+
+  // Your profile, friends and requests from the server (js/server.js asks for them every few seconds).
+  const since = (s) => (s === null ? 'Offline' : s < 3600 ? `Last seen ${Math.max(1, Math.round(s / 60))}m ago` : s < 86400 ? `Last seen ${Math.round(s / 3600)}h ago` : `Last seen ${Math.round(s / 86400)}d ago`);
+  PS.hydrate = (s) => {
+    const { notifications, day_ends, endsAt, ...rest } = s; // these do not show here
+    const now = JSON.stringify(rest); const same = now === lastState; lastState = now;
+    if (same) return;
+    if (view !== 'wardrobe') ['animal', 'hat', 'eyes', 'extra'].forEach((k) => { STATE[k] = s[k]; }); // do not undo a look that is being tried on
+    STATE.owned = s.items.filter((k) => Object.hasOwn(ITEMS, k));
+    STATE.details = { email: s.email, phone: s.private.phone, birthday: s.private.birthday, country: s.country, team: s.team };
+    STATE.settings = { ...s.settings };
+    FRIEND_CODE = s.code; REQUESTS = s.requests;
+    sentReq.clear(); s.sent.forEach((n) => sentReq.add(n));
+    SUGGESTED = s.suggested.map((p) => [p.animal, p.name, `@${p.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`, p.why]);
+    FRIENDS.splice(0, FRIENDS.length, ...s.friends.map((f) => ({ ...f, handle: f.name.toLowerCase().replace(/[^a-z0-9]+/g, '_'), rate: f.matches ? Math.round((f.wins / f.matches) * 100) : 0, last: f.online ? 'Online now' : since(f.seen) })));
+    const scr = screen(); const typing = scr.contains(document.activeElement) && document.activeElement.tagName === 'INPUT';
+    if (view !== 'edit' && !typing && !scr.querySelector('.sheet')) render(true);
   };
 
   // Stats change from lobbies, the wheel, the market and chat: keep the Profile current and announce new achievements.

@@ -12,7 +12,7 @@
   let S = { xp: startOf(8) + 140, paid: 8 };
   try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* defaults */ }
   S = { xp: VALID.int(S.xp, 0, 1e7, startOf(8) + 140), paid: VALID.int(S.paid, 1, 1000, 8) }; // ignore damaged saved numbers
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } };
+  const save = () => { if (SRV.on()) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } };
 
   const RANKS = [
     { from: 1, title: 'Deckhand', c: ['#B9C7CC', '#5E737B'] },
@@ -57,7 +57,7 @@
 
   // Add XP. `from` is an element (or selector) to float "+XP" from.
   function add(n, from) {
-    if (!n) return info();
+    if (!n || SRV.on()) return info(); // on the server the database gives the XP
     const before = info(); S.xp += n; const after = info(); save();
     if (window.FX && from) FX.flyText(`+${n} XP`, from, null, 'xp');
     listeners.forEach((fn) => fn(after, before));
@@ -65,6 +65,18 @@
     S.paid = Math.max(S.paid, after.level); save();
     if (queue.length && !showing) setTimeout(next, from ? 1100 : 300);
     return after;
+  }
+
+  // XP from the server. New levels are celebrated here; their coins and boosters were already paid there.
+  let fromServer = false;
+  function hydrate(xp) {
+    const before = info(); const first = !fromServer; fromServer = true;
+    if (!first && xp === S.xp) return;
+    S = { xp, paid: S.paid }; const after = info();
+    listeners.forEach((fn) => fn(after, before));
+    if (!first) for (let L = before.level + 1; L <= after.level; L++) queue.push(L);
+    S.paid = after.level;
+    if (queue.length && !showing) setTimeout(next, 900);
   }
 
   /* ---------- level up! ---------- */
@@ -88,8 +100,8 @@
     setTimeout(() => window.FX && FX.burst(el.querySelector('.lvlup-badge')), 450);
     el.querySelector('.lvlup-go').onclick = (e) => {
       const btn = e.currentTarget; btn.disabled = true;
-      APP.addCoins(rw.coins, btn);
-      if (rw.boosters && window.GAME && GAME.giveBoosters) GAME.giveBoosters(rw.boosters);
+      if (SRV.on()) { if (window.FX) FX.coinsFrom(btn, rw.coins); } else APP.addCoins(rw.coins, btn);
+      if (!SRV.on() && rw.boosters && window.GAME && GAME.giveBoosters) GAME.giveBoosters(rw.boosters);
       el.classList.remove('in'); el.classList.add('out');
       setTimeout(() => { el.remove(); next(); }, 380);
     };
@@ -115,7 +127,7 @@
   }
 
   window.LEVELS = {
-    info, badge, bar, add, animateBar, reward,
+    info, badge, bar, add, hydrate, animateBar, reward,
     level: () => info().level,
     onChange: (fn) => listeners.push(fn),
     // XP for a finished match: place is 0-based, of n players.

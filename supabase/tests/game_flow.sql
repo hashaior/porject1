@@ -24,7 +24,7 @@ insert into auth.users (id, email, raw_user_meta_data) values
   (:C, 'tomer@example.com', '{}');
 do $$ begin
   assert (select count(*) from profiles) = 3, 'three profiles';
-  assert (select coins from profiles where username = 'CaptainOr') = 1250, 'starting coins';
+  assert (select coins from profiles where username = 'CaptainOr') = 1750, 'starting coins';
   assert (select count(*) from user_items where user_id = 'aaaaaaaa-0000-0000-0000-000000000001') = 6, 'six starter items';
   assert (select sum(quantity) from user_boosters where user_id = 'aaaaaaaa-0000-0000-0000-000000000001') = 6, 'two of each booster';
   assert (select username from profiles where id = 'cccccccc-0000-0000-0000-000000000003') = 'tomer', 'name from email';
@@ -32,21 +32,22 @@ do $$ begin
 end $$;
 
 -- 2. Shop and coins, as player A.
+update profiles set coins = 100 where username = 'CaptainOr';
 set role authenticated;
 select set_config('request.jwt.claim.sub', :A, false);
 select t_expect_error($$select buy_item('crown')$$, 'Not enough coins');
 select t_expect_error($$update profiles set coins = 99999 where id = auth.uid()$$, 'permission denied');
 select t_expect_error($$insert into user_items values (auth.uid(), 'chain')$$, 'permission denied');
 select t_expect_error($$select _add_coins(auth.uid(), 5000, 'admin')$$, 'permission denied');
-select topup('small');
+select topup('mega');
 select buy_item('crown');
 select t_expect_error($$select buy_item('crown')$$, 'already own');
 update profiles set hat = 'crown' where id = auth.uid();
 select t_expect_error($$update profiles set extra = 'chain' where id = auth.uid()$$, 'do not own');
 select buy_booster('peek', 2);
 do $$ begin
-  assert (select coins from profiles where id = auth.uid()) = 1250 + 500 - 1500 - 160, 'balance after shop';
-  assert (select count(*) from coin_transactions where user_id = auth.uid()) = 4, 'ledger rows';
+  assert (select coins from profiles where id = auth.uid()) = 100 + 2600 - coalesce((select price from daily_deal() where item_id = 'crown'), 1500) - 160, 'balance after shop';
+  assert (select count(*) from coin_transactions where user_id = auth.uid()) = 5, 'ledger rows';
   assert (select quantity from user_boosters where user_id = auth.uid() and booster_id = 'peek') = 4, 'peek bought';
 end $$;
 select topup('mega');  -- enough coins for the rest of the test
@@ -83,10 +84,10 @@ select set_config('request.jwt.claim.sub', :C, false);
 select join_lobby(lower((select code from t_lobby)));
 do $$ begin
   assert (select count(*) from lobby_players where status = 'joined') = 3, 'C sees three players';
-  assert (select count(*) from coin_transactions) = 2, 'C sees only their own coins';
+  assert (select count(*) from coin_transactions) = 3, 'C sees only their own coins';
 end $$;
 select leave_lobby((select lobby_id from t_lobby));       -- leaves before kick-off: refunded
-do $$ begin assert (select coins from profiles where id = auth.uid()) = 1250, 'C refunded'; end $$;
+do $$ begin assert (select coins from profiles where id = auth.uid()) = 1750, 'C refunded'; end $$;
 select join_lobby((select code from t_lobby));
 
 -- 5. Kick-off. The data provider (admin) sets the match live and opens a question.

@@ -1,4 +1,6 @@
-// Loading screen -> Sign in -> (Create account). Demo only: nothing is sent anywhere.
+// Loading screen -> Sign in -> (Create account).
+// Accounts live on the server (js/server.js). When it cannot be reached, the same screens open the local
+// demo instead (js/session.js), and nothing is sent anywhere.
 (() => {
   'use strict';
 
@@ -45,9 +47,30 @@
   };
   const toast = (m) => window.APP && APP.toast(m);
 
+  /* ---------- the server ---------- */
+  const OFFLINE = 'No connection to the server. Playing the demo on this device.';
+  // While the loading screen shows: is there a server, and is somebody still signed in?
+  async function connect() {
+    if (!(await SRV.probe())) return null;
+    if (!SRV.hasSession()) return null;
+    try { return await SRV.start(); } catch (e) { return null; }
+  }
+  // A link from a friend (?friend=CODE) sends them a friend request once you are signed in.
+  async function friendLink() {
+    const at = new URL(location.href); const code = at.searchParams.get('friend');
+    if (!code) return;
+    at.searchParams.delete('friend'); try { history.replaceState(null, '', at); } catch (e) { /* not allowed in a frame */ }
+    const r = await SRV.act('add_friend', { p_who: VALID.clean(code).slice(0, 12) });
+    if (r) toast(r.status === 'accepted' ? `You and ${r.name} are now friends` : `Friend request sent to ${r.name}`);
+  }
+  // On the server you are in: open Home.
+  function board(msg) { enter(SRV.me().name, msg); setTimeout(friendLink, 1500); }
+
   /* ---------- Loading ---------- */
   const TIPS = ['Waking up Sharko…', 'Polishing the crystals…', 'Loading tonight\'s matches…', 'Filling the treasure chest…', 'Ready!'];
   function loading() {
+    let signedIn; let checked = false;
+    connect().then((me) => { signedIn = me; checked = true; });
     const el = show('auth-loading', `<img class="auth-bg" src="${BG}" alt="">${status}${logo}
       <div class="load-wrap">
         <div class="load-row"><span class="load-tip" id="load-tip">${TIPS[0]}</span><span class="load-pct" id="load-pct">0%</span></div>
@@ -68,13 +91,22 @@
       bar.setAttribute('aria-valuenow', v);
       tip.textContent = TIPS[Math.min(TIPS.length - 1, Math.floor(v / 25))];
       if (t < 1) requestAnimationFrame(step);
-      else setTimeout(() => { login(); hide('auth-loading'); }, 600);
+      else {
+        const done = () => {
+          if (!checked) { setTimeout(done, 100); return; } // a slow network
+          if (signedIn) board(`Welcome back, ${signedIn.name}!`); else login();
+          hide('auth-loading');
+        };
+        setTimeout(done, 600);
+      }
     };
     requestAnimationFrame(step);
   }
 
   /* ---------- Sign in ---------- */
-  function login() {
+  function login(note) {
+    const server = SRV.reachable();
+    const known = saved.remember && saved.name && (!server || saved.name.includes('@')) ? escA(saved.name) : '';
     const shark = window.PS && PS.animal ? PS.animal(VALID.oneOf(saved.animal, CREW, 'shark')) : '';
     const bubbles = Array.from({ length: 12 }, (_, i) => {
       const size = 6 + ((i * 7) % 14);
@@ -90,8 +122,8 @@
         </div>
         <form class="login-form" id="login-form" novalidate>
           <div class="plate">WELCOME BACK!</div>
-          <div class="field"><label for="li-name">Captain name or email</label>
-            <div class="input">${I(P.user)}<input id="li-name" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="CaptainOr" aria-describedby="li-name-err" value="${saved.remember && saved.name ? escA(saved.name) : ''}"></div>
+          <div class="field"><label for="li-name">${server ? 'Email' : 'Captain name or email'}</label>
+            <div class="input">${I(P.user)}<input id="li-name" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="${server ? 'you@example.com' : 'CaptainOr'}" aria-describedby="li-name-err" value="${known}"></div>
             <div class="err" id="li-name-err" role="alert"></div></div>
           <div class="field"><label for="li-pass">Password</label>
             <div class="input">${I(P.lock)}<input id="li-pass" type="password" autocomplete="current-password" placeholder="••••••••" aria-describedby="li-pass-err li-pass-caps"><button type="button" class="eye" data-eye="li-pass" aria-label="Show password">${I(P.eye)}</button></div>
@@ -111,12 +143,13 @@
       </div>`);
     wireEyes(el);
     const form = liveForm(el, {
-      'li-name': (v) => VALID.login(v).error,
+      'li-name': (v) => (SRV.reachable() ? VALID.email(v) : VALID.login(v)).error,
       'li-pass': (v) => VALID.loginPassword(v).error,
     });
     // The answer is the same whether or not the account exists, so nobody can use it to look up emails.
     const resetLimit = VALID.limiter(3, 60000);
     $('#li-forgot', el).onclick = () => {
+      if (SRV.reachable()) { toast('Password reset by email is not ready yet.'); return; }
       const r = VALID.email($('#li-name', el).value);
       if (r.error) { form.fail('li-name', 'Enter your email here first, then tap "Forgot password?".'); return; }
       const wait = resetLimit();
@@ -125,17 +158,34 @@
       toast('If this email has an account, a reset link is on its way (demo)');
     };
     $('#li-phone', el).onclick = () => toast('Phone sign-in is not part of this demo');
-    $('#li-guest', el).onclick = () => { if (!form.sent()) form.busy($('#li-guest', el), 'BOARDING…', () => { if (!SESSION.guest()) enter('Guest', 'Sailing as a guest'); }); };
+    $('#li-guest', el).onclick = () => { if (!form.sent()) form.busy($('#li-guest', el), 'BOARDING…', async () => {
+      if (SRV.guestsAllowed() || (!SRV.reachable() && await SRV.probe() && SRV.guestsAllowed())) {
+        try { await SRV.guest(); board('Sailing as a guest'); } catch (e) { form.idle(); toast(e.message); }
+        return;
+      }
+      if (!SESSION.guest()) enter('Guest', 'Sailing as a guest');
+    }); };
     $('#li-signup', el).onclick = () => signup();
     $('#login-form', el).onsubmit = (e) => {
       e.preventDefault();
       if (form.sent() || !form.check()) return;
       const name = VALID.login($('#li-name', el).value).value;
       const remember = $('#li-remember', el).checked;
+      if (SRV.reachable()) {
+        form.busy($('#li-go', el), 'BOARDING…', async () => {
+          try {
+            const me = await SRV.signIn(name, $('#li-pass', el).value, remember);
+            saved = { ...saved, name: remember ? name : '', remember }; store(saved);
+            board(`Welcome back, ${me.name}!`);
+          } catch (e) { form.idle(); if (e.code === 'invalid_credentials') form.fail('li-pass', e.message); else form.fail('li-name', e.message, false); }
+        });
+        return;
+      }
       const display = SESSION.nameOf(name) || VALID.displayName(name);
       store({ ...saved, name: remember ? name : '', remember });
       form.busy($('#li-go', el), 'BOARDING…', () => { if (!SESSION.signIn(name, display)) enter(display, `Welcome back, ${display}!`); });
     };
+    if (note || !server) setTimeout(() => toast(note || OFFLINE), 500);
   }
 
   /* ---------- Sign up ---------- */
@@ -192,8 +242,8 @@
     const val = (id) => $(`#${id}`, el).value;
     const about = () => ({ name: val('su-name'), email: val('su-email') });
     const form = liveForm(el, {
-      'su-name': (v) => { const r = VALID.name(v); return r.error || (SESSION.exists(r.value) ? 'This captain name is taken. Sign in, or pick another one.' : ''); },
-      'su-email': (v) => { const r = VALID.email(v); return r.error || (SESSION.exists(r.value) ? 'This email already has an account. Sign in instead.' : ''); },
+      'su-name': (v) => { const r = VALID.name(v); return r.error || (!SRV.reachable() && SESSION.exists(r.value) ? 'This captain name is taken. Sign in, or pick another one.' : ''); },
+      'su-email': (v) => { const r = VALID.email(v); return r.error || (!SRV.reachable() && SESSION.exists(r.value) ? 'This email already has an account. Sign in instead.' : ''); },
       'su-pass': (v) => VALID.password(v, about()).error,
       'su-bday': (v, inp) => (inp.validity.badInput ? 'Enter your full birthday.' : VALID.birthday(v).error),
       'su-terms': (v, inp) => (inp.checked ? '' : 'Accept the terms to continue.'),
@@ -208,6 +258,19 @@
       e.preventDefault();
       if (form.sent() || !form.check()) return;
       const name = VALID.name(val('su-name')).value;
+      if (SRV.reachable()) {
+        const email = VALID.email(val('su-email')).value;
+        form.busy($('#su-go', el), 'CREATING…', async () => {
+          try {
+            const inside = await SRV.signUp({ name, email, password: val('su-pass'), animal: su.animal, team: su.team, birthday: VALID.birthday(val('su-bday')).value });
+            saved = { name: email, remember: true, animal: su.animal }; store(saved);
+            hide('auth-signup');
+            if (inside) board(`Welcome aboard, ${name}! +500 coins`);
+            else login(`Almost there! Open the link we sent to ${email}, then sign in here.`);
+          } catch (e) { form.idle(); if (e.field) form.fail(`su-${e.field}`, e.message); else toast(e.message); }
+        });
+        return;
+      }
       form.busy($('#su-go', el), 'CREATING…', () => {
         store({ name, remember: true, animal: su.animal });
         const start = { name, email: VALID.email(val('su-email')).value, birthday: VALID.birthday(val('su-bday')).value, animal: su.animal, team: su.team };
@@ -232,7 +295,7 @@
   // Checks fields while people fill them in. An error shows only after leaving a field (not while still typing in it)
   // and goes away as soon as the text is fixed. rules: { inputId: (value, input) => error text or '' }
   function liveForm(el, rules, onChange) {
-    const seen = new Set(); let sending = false;
+    const seen = new Set(); let sending = false; let busyBtn = null;
     const inp = (id) => $(`#${id}`, el);
     const paint = (id, msg) => {
       const i = inp(id); const e = $(`#${id}-err`, el); const box = i.closest('.input');
@@ -267,8 +330,14 @@
       // True once the form was sent, so a double click or Enter cannot send it twice.
       sent: () => sending,
       busy(btn, label, done) {
-        sending = true; btn.classList.add('busy'); btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = label;
+        sending = true; busyBtn = { btn, html: btn.innerHTML }; btn.classList.add('busy'); btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = label;
         setTimeout(done, 700);
+      },
+      // The server said no: the form can be sent again.
+      idle() {
+        sending = false; if (!busyBtn) return;
+        const { btn, html } = busyBtn; busyBtn = null;
+        btn.classList.remove('busy'); btn.disabled = false; btn.removeAttribute('aria-busy'); btn.innerHTML = html;
       },
     };
   }
@@ -292,10 +361,19 @@
 
   window.AUTH = {
     logout() {
+      if (SRV.on()) {
+        const out = () => { try { sessionStorage.setItem(OUT, '1'); } catch (e) { /* blocked: the loading screen shows */ } SRV.signOut(); };
+        if (SRV.me().guest) APP.ask('LOG OUT?', 'You are playing as a guest. If you log out, this guest and its coins are gone for good.', 'LOG OUT', out); else out();
+        return;
+      }
       login();
       setTimeout(() => toast('You signed out'), 400);
     },
   };
+
+  // Signed out a moment ago: show the sign-in screen without the loading screen.
+  const OUT = 'sharko.out.v1'; let signedOut = false;
+  try { signedOut = !!sessionStorage.getItem(OUT); sessionStorage.removeItem(OUT); } catch (e) { /* blocked */ }
 
   // The page reloaded to change player: go straight in, without the loading and sign-in screens again.
   const hello = SESSION.arrived();
@@ -309,5 +387,8 @@
       enter(APP.userName(), hello.msg);
       if (hello.bonus) setTimeout(() => APP.addCoins(hello.bonus), 500);
     });
-  } else { page.remove('boarding'); loading(); }
+  } else {
+    page.remove('boarding');
+    if (signedOut) { page.add('boarding'); SRV.probe().then(() => { login('You signed out'); page.remove('boarding'); }); } else loading();
+  }
 })();

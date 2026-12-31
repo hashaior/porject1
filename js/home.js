@@ -34,7 +34,7 @@
     const num = $('#screen-home [data-bal-num]'); if (num && !num.textContent) num.textContent = APP.fmtBalance();
   }
   function renderMatch() {
-    const m = bigMatch();
+    const m = bigMatch(); if (!m) return;
     const tonight = APP.matches().filter((x) => x.offset === 0).length;
     $('#hm-live-txt').textContent = tonight ? `LIVE TONIGHT · ${tonight} FIXTURES` : 'THIS WEEK · BIG MATCHES';
     $('#hm-match').innerHTML = `<span class="hm-m-top"><span>BIG MATCH</span><span class="hm-venue">${esc(m.venue.split(',')[0])}</span></span>
@@ -61,7 +61,7 @@
     render();
     setInterval(() => {
       if (!$('#screen-home').classList.contains('is-active')) return;
-      const cd = $('#hm-cd'); if (cd) cd.textContent = countdown(APP.kickoff(bigMatch()));
+      const cd = $('#hm-cd'); if (cd && bigMatch()) cd.textContent = countdown(APP.kickoff(bigMatch()));
       renderTop();
     }, 1000);
   }
