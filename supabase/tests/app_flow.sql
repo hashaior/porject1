@@ -152,6 +152,11 @@ do $$ declare s jsonb := lobby_state(); n int; begin
 end $$;
 select close_lobby((select lobby_id from t_l));
 do $$ begin assert lobby_state() is null, 'closed for F'; end $$;
+do $$ declare m jsonb := my_games(); g jsonb := my_games() -> 'games' -> 0; begin  -- "My games": one finished match, also after closing it
+  assert (m ->> 'total')::int = jsonb_array_length(m -> 'games') and (m ->> 'total')::int >= 1, 'my games listed';
+  assert (g ->> 'entry')::int = 250 and (g ->> 'questions')::int = 8 and jsonb_array_length(g -> 'players') = 2 and not (g ->> 'left')::boolean, format('my game %s', g);
+  assert (g ->> 'rank')::int in (1, 2) and (g ->> 'prize')::int = case when (g ->> 'rank')::int = 1 then 500 else 0 end, 'place and prize';
+end $$;
 select t_as(:H);
 do $$ declare s jsonb := app_state(); begin
   assert lobby_state() ->> 'phase' = 'final', 'still open for H';

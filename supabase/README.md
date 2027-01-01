@@ -11,6 +11,7 @@ The app connects with the **publishable** key (safe in the browser; the rules be
 | `migrations/…03_functions.sql` | Every action that moves coins, XP or points: sign-up gifts, shop, wheel, lobby, picks, live answers, scoring, prizes |
 | `migrations/…04_hardening.sql` | Fixes from the Supabase security advisor |
 | `migrations/…05_app.sql` | What the app needs: sign-up details, friends by code, fixtures for 14 days, the shared demo match, `app_state()` and `lobby_state()` |
+| `migrations/…06_my_games.sql` | `my_games()`: the finished lobbies shown under My games on Home |
 | `seed.sql` | Starting data from the app: 6 leagues, 33 teams, wardrobe, boosters, achievements, coin packs, wheel, picks, 6 demo matches |
 | `tests/` | Local test: `supabase_stub.sql` + migrations + seed + `game_flow.sql` + `app_flow.sql` on a plain PostgreSQL |
 
