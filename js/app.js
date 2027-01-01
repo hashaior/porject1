@@ -112,6 +112,7 @@
   };
   const closeSheet = () => { $('#sheet').hidden = true; $('#sheet-scrim').hidden = true; };
   const closeOverlays = () => {
+    if (window.HISTORY) HISTORY.close();
     closeSheet(); closeFilters(false); $('#notif-pop').hidden = true;
     $$('.screen .dim, .screen .sheet').forEach((n) => n.remove());
   };

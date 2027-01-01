@@ -385,7 +385,7 @@
 #screen-lobby.classic .qs-cell{ display: flex; flex-direction: column; gap: 5px; }
 #screen-lobby.classic .qs-bar{ position: relative; height: 18px; border-radius: 9px; background: rgba(0, 0, 0, .35); border: 1.5px solid rgba(255, 255, 255, .1); overflow: hidden; }
 #screen-lobby.classic .qs-bar i{ position: absolute; inset: 0 auto 0 0; border-radius: 9px; background: linear-gradient(90deg, #2A7F96, #4FB3C9); transition: width .5s cubic-bezier(.2, .8, .3, 1); }
-#screen-lobby.classic .qs-cell.mine .qs-bar i{ background: linear-gradient(90deg, #DB952F, #FCE39A); }
+#screen-lobby.classic .qs-cell.own .qs-bar i{ background: linear-gradient(90deg, #DB952F, #FCE39A); }
 #screen-lobby.classic .qs-bar b{ position: relative; display: block; text-align: center; font: 11.5px/15px 'Lilita One', sans-serif; color: #fff; text-shadow: 0 1px 0 #1B1230; }
 #screen-lobby.classic .qs-cell .qw-avs{ min-height: 26px; justify-content: center; }
 #screen-lobby.classic .qcard.suspense{ border-color: #C9A2FF; box-shadow: 0 0 0 3px rgba(201, 162, 255, .25), 0 0 30px rgba(201, 162, 255, .35); animation: fx-suspense .18s linear infinite; }

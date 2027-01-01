@@ -277,12 +277,23 @@
         if (isNew(`c${q.id}`, q.close)) { const p = $('#gm-push'); if (p && p.dataset.q === q.id) hidePush(); }
         if (isNew(`r${q.id}`, q.res)) onReveal(q);
       });
-      if (!S.server && t >= END + 3) { S.phase = 'final'; LOBBY.persist(); fullTime(); }
+      if (!S.server && t >= END + 3) { S.phase = 'final'; LOBBY.persist(); remember(END); fullTime(); }
     }
     lastT = t;
     const tabBtn = document.querySelector('#tabbar [data-go="matches"]');
     if (tabBtn) tabBtn.classList.toggle('is-live', S.phase === 'live');
     if (onLiveScreen()) update(t);
+  }
+  // Local demo: keep the result for "My games" on Home. On the server the database has it.
+  function remember(t, left) {
+    const S = L(); const m = match(); const st = standings(t); const myI = st.findIndex((x) => x.p.you); const mine = st[myI];
+    if (!window.HISTORY || S.server) return;
+    const rankOf = (i) => (left ? null : i + 1);
+    HISTORY.add({
+      id: `${S.created}-${S.code}`, code: S.code, at: now() / 1000, league: m.league, home: m.home, away: m.away, score: scoreAt(t), left: !!left,
+      rank: rankOf(myI), points: mine.total, entry: S.stake, prize: left ? 0 : prizeOf(st, myI), right: mine.right, questions: TOTAL,
+      players: st.map((x, i) => ({ name: x.p.name, points: x.total, rank: rankOf(i), left: !!left && !!x.p.you, you: !!x.p.you })),
+    });
   }
   function fullTime() {
     const st = standings(END); const rank = st.findIndex((x) => x.p.you) + 1;
@@ -777,7 +788,7 @@
       const here = done.filter((p) => p.answers[q.id] === k);
       const n = here.length + (mine === k ? 1 : 0);
       const pct = total ? Math.round((n / total) * 100) : 0;
-      return `<div class="qs-cell ${mine === k ? 'mine' : ''}"><div class="qs-bar"><i style="width:${pct}%"></i><b>${pct}%</b></div>
+      return `<div class="qs-cell ${mine === k ? 'own' : ''}"><div class="qs-bar"><i style="width:${pct}%"></i><b>${pct}%</b></div>
         <span class="qw-avs">${mine === k ? meAv : ''}${here.map((p) => av(p, false)).join('')}</span></div>`;
     }).join('')}</div>`;
   }
@@ -1144,6 +1155,7 @@
     async confirmExit() {
       H().closeSheet();
       if (online()) { await SRV.act('leave_lobby', { p_lobby: L().id }, { lobby: true }); return; }
+      if (L().phase === 'live') remember(mt(), true);
       hidePush(); view = null; LOBBY.end();
     },
     reset() {

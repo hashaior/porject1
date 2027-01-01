@@ -7,7 +7,7 @@
 (function (root) {
   'use strict';
 
-  const DATA = ['sharko.demo.v1', 'sharko.profile.v1', 'sharko.stats.v1', 'sharko.levels.v1', 'sharko.boosters.v1', 'sharko.lobby.v1', 'sharko.wheel.v1'];
+  const DATA = ['sharko.demo.v1', 'sharko.profile.v1', 'sharko.stats.v1', 'sharko.levels.v1', 'sharko.boosters.v1', 'sharko.lobby.v1', 'sharko.wheel.v1', 'sharko.games.v1'];
   const SAVES = 'sharko.saves.v1'; // { id: { name, email, data: { key: text } } }
   const NOW = 'sharko.player.v1'; // id of the player whose data is in the DATA keys
   const NEXT = 'sharko.next.v1'; // the player to switch to on the next load
