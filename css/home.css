@@ -85,10 +85,10 @@
 #screen-home .home-live.final .hl-tag { background: #FFB43A !important; }
 
 /* ---------- My games: button under the daily spin, window over a darkened Home ---------- */
-.hm-games { position: absolute; z-index: 3; right: 14px; top: 174px; display: flex; align-items: center; gap: 5px; height: 26px; padding: 0 11px 0 8px; border-radius: 13px;
-  background: rgba(5, 16, 10, .78); border: 1px solid rgba(198, 242, 74, .25); color: #fff; font: 800 11px/1 Manrope, sans-serif; letter-spacing: 1px; }
-.hm-games::after { content: ""; position: absolute; inset: -3px -6px -12px; } /* easier to hit with a thumb */
-.hm-games svg { color: #C6F24A; }
+.hm-games { position: absolute; z-index: 3; right: 14px; top: 177px; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; border-radius: 14px;
+  background: linear-gradient(180deg, #1E4A30, #0B2016); border: 2px solid #C6F24A; box-shadow: 0 3px 0 #0B1A12, 0 8px 16px rgba(0, 0, 0, .4); }
+.hm-games:active { transform: translateY(2px); box-shadow: 0 1px 0 #0B1A12; }
+.hm-games svg { width: 36px; height: 36px; }
 
 .hg-wrap { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; color: #fff; }
 .hg-scrim { position: absolute; inset: 0; background: rgba(2, 8, 5, .74); animation: fade .2s ease; }
